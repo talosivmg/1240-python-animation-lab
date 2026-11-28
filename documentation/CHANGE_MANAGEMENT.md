@@ -1,0 +1,2 @@
+# Change management
+Synchronize before editing. Check working tree and remote; stop on conflicts. Stage only relevant files; never force-push, discard owner edits, or rewrite history. Each logical commit has a concise summary and, for substantial changes, a body explaining what, why, testing and limits. Record milestones in CHANGELOG and rationale in DECISION_LOG. Report commit, push, tests, and deployment status. Public release requires explicit approval.

@@ -1,0 +1,8 @@
+Planning chat: Plan Python Animation Website — requirements, decisions, approved work orders.
+Developer chat: Python animation developer — execute explicitly authorized orders.
+Dashboard chat: Python Animation Lab Project Dashboard — read-only status.
+Mode 1: Git Administration (minimal retrieval).
+Mode 2: Development (approved implementation only).
+Mode 3: Technical Evaluation (authorized analysis only).
+Mode 4: Project Monitoring (read-only).
+Only this repository is authorized. No unrelated scanning. No automatic next order. GitHub permissions are not execution authorization. Keep secrets, private notes and account usage figures outside public GitHub.

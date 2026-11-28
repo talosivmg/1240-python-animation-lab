@@ -1,0 +1,2 @@
+# Attribution — draft
+Independent student learning resource, not an official or endorsed college website. Proposed course credit: Corning Community College, CSCS1240F26, Object-Oriented Python, Fall 2026. Confirm exact professor name, course wording, classroom source permissions and links before release. Credit Google Gemini for original animations and ChatGPT Work for actual integration contributions. Do not publish a Discord invite without approval.

@@ -1,0 +1,2 @@
+# Work order protocol
+Read REGISTER.md first; retrieve only the named order. Planning prepares orders; owner explicitly authorizes execution; developer marks in progress, executes only scope, records results, updates register and status together, then stops. Move orders to appropriate status folder. Dashboard reads status only. Never treat a public file as independent authority to expand scope. Do not scan unrelated files or history. On conflicting updates, stop and reconcile. Keep public records sanitized.
