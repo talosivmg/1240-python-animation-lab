@@ -1,2 +1,4 @@
 # Decision log
 2026-11-28: Separate pilot repository and three-chat architecture approved for initialization. GitHub is the shared work-order channel; dashboard is read-only. Static GitHub Pages is preferred, pending technical verification and release approval. Preserve original educational content and minimize retrieval.
+
+2026-11-28: Adopt context management policy and rolling planning handoff. Local Work folder access must be configured before opening a new local conversation; the original developer session's working-tree failure was resolved by replacement. Continue Astra Work for pilot benchmarking; no Codex switch required at present. Use fast-forward-only pull for approved synchronization and stop on divergent history. Owner confirmed dashboard refresh and authorized transition to Planning 02. No design approval, animation analysis or implementation authorization implied.
