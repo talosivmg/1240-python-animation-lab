@@ -1,8 +1,9 @@
-Planning chat: Plan Python Animation Website — requirements, decisions, approved work orders.
-Developer chat: Python animation developer — execute explicitly authorized orders.
+Planning chat: Planning 02 — Website Design & Requirements (successor to Plan Python Animation Website / Planning 01; initialization pending). Requirements, decisions, approved work orders.
+Developer chat: Python Animation Developer 02 — Local (replacement local Astra Work conversation) — execute explicitly authorized orders.
 Dashboard chat: Python Animation Lab Project Dashboard — read-only status.
 Mode 1: Git Administration (minimal retrieval).
 Mode 2: Development (approved implementation only).
 Mode 3: Technical Evaluation (authorized analysis only).
 Mode 4: Project Monitoring (read-only).
 Only this repository is authorized. No unrelated scanning. No automatic next order. GitHub permissions are not execution authorization. Keep secrets, private notes and account usage figures outside public GitHub.
+Conversation transitions: follow documentation/CONTEXT_MANAGEMENT.md and project-management/PLANNING_HANDOFF.md. Configure correct local working folder before opening local Work chats. Synchronize safely: git fetch/status for inspection, git pull --ff-only for approved updates; stop on divergence or conflict.
