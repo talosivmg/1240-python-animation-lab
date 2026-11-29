@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f8f2">
+  <meta name="description" content="A printable companion to the Python Animation Lab. Follow the links changed by extract, look up Item methods, and trace a two-node append.">
+  <title>Linked-list field notes · Python Animation Lab</title>
+  <style>
+    :root{color-scheme:light;--paper:#f7f8f2;--ink:#12283b;--muted:#465b62;--line:#c9d3ca;--teal:#086a61;--mint:#e4f3e9;--orange:#e08c49;--white:#fffef9}
+    *{box-sizing:border-box}
+    html{scroll-padding-top:1rem}
+    body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 "Source Sans 3","Segoe UI",system-ui,sans-serif}
+    a{color:var(--teal);text-underline-offset:.22em}
+    a:hover{text-decoration-thickness:2px}
+    :focus-visible{outline:3px solid #a24a09;outline-offset:4px}
+    .skip{position:absolute;left:.6rem;top:-4rem;background:white;padding:.4rem .8rem;z-index:1}
+    .skip:focus{top:.5rem}
+    .shell{max-width:73rem;margin:auto;padding-inline:clamp(1rem,4vw,3rem)}
+    header{border-bottom:1px solid var(--line)}
+    header .shell{display:flex;align-items:center;justify-content:space-between;gap:1rem;min-height:4rem}
+    .brand{display:inline-flex;align-items:center;gap:.65rem;color:var(--ink);font-weight:750;text-decoration:none}
+    .mark{display:inline-grid;place-items:center;background:var(--ink);color:#a9f2d9;border-radius:.45rem;width:2.1rem;height:2.1rem;font:700 1.1rem/1 ui-monospace,monospace}
+    .print{font:inherit;font-weight:650;color:var(--teal);background:transparent;border:1px solid var(--teal);border-radius:.4rem;padding:.33rem .85rem;cursor:pointer}
+    .print:hover{background:var(--mint)}
+    [hidden]{display:none!important}
+    .intro{padding:clamp(2rem,6vw,4.5rem) 0 1.5rem}
+    h1,h2,h3,p,figure,ol,dl{margin:0}
+    h1,h2{letter-spacing:-.045em;line-height:1.06}
+    h1{font-size:clamp(2.6rem,7vw,5rem);max-width:16ch}
+    .intro p{max-width:64ch;margin-top:1rem;color:var(--muted);font-size:clamp(1.05rem,2vw,1.25rem)}
+    .toc{display:flex;flex-wrap:wrap;gap:.45rem 1.5rem;padding:1rem 0;border-block:1px solid var(--line);margin-bottom:.75rem}
+    .toc a{font-weight:650}
+    section{padding-block:clamp(2rem,5vw,3.4rem);border-bottom:1px solid var(--line)}
+    h2{font-size:clamp(1.9rem,4.4vw,3.1rem)}
+    .lead{max-width:70ch;margin:.7rem 0 1.35rem;color:var(--muted)}
+    h3{font-size:1.19rem;line-height:1.22}
+    code,pre{font-family:"IBM Plex Mono",Consolas,ui-monospace,monospace}
+    code{font-size:.9em;overflow-wrap:anywhere}
+    .cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+    .case,.method,.trace{border:1px solid var(--line);background:var(--white);border-radius:.65rem}
+    .case{padding:1.12rem;min-width:0}
+    .route{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.8rem 0;font-family:ui-monospace,monospace}
+    .node{padding:.2rem .65rem;border:1.5px solid var(--ink);border-radius:.3rem;background:#fff;color:var(--ink);font-weight:700}
+    .selected{border:2px dashed #8c430e;background:#fff0dd}
+    .link{color:var(--teal);font-weight:800}
+    .case p+p{margin-top:.4rem}
+    .result{color:var(--teal)}
+    .note{border-inline-start:.27rem solid var(--orange);padding:.65rem 1rem;background:#fbefde;margin-top:1.2rem;max-width:78ch}
+    .methods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
+    .method{padding:1rem 1.1rem}
+    dt{color:var(--teal);font-weight:750}
+    dd{margin:.2rem 0 0}
+    .two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem;align-items:start}
+    .trace{padding:1.1rem}
+    .trace h3{margin-bottom:.55rem}
+    .trace ol{padding-left:1.4rem}
+    .trace li+li{margin-top:.45rem}
+    .memory{display:grid;grid-template-columns:1fr auto 1fr;gap:.5rem;align-items:center;margin:.8rem 0}
+    .memory .object{min-width:0;padding:.7rem .6rem;border:2px solid var(--teal);border-radius:.45rem;background:var(--mint)}
+    .object b,.object code{display:block}
+    .memory .link{font-size:1.3rem}
+    .snippet{padding:.9rem 1rem;margin:.85rem 0 0;background:var(--ink);color:#eff8ea;border-radius:.5rem;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.93rem;line-height:1.65}
+    figcaption{color:var(--muted)}
+    footer{padding:1.4rem 0 2rem}
+    @media(max-width:44rem){.cases,.methods,.two-col{grid-template-columns:1fr}.memory{gap:.35rem}}
+    @media print{
+      :root{--ink:#111;--teal:#124b43;--muted:#333;--line:#999}
+      body{background:white;font-size:10.5pt}
+      .shell{max-width:none;padding:0}
+      header .shell{min-height:0;padding-bottom:.5rem}
+      .skip,.toc,.print,footer,.mark{display:none!important}
+      .intro{padding:1rem 0 .35rem}
+      h1{font-size:26pt;max-width:none}h2{font-size:19pt}h3{font-size:12pt}
+      .intro p{font-size:11pt;margin-top:.4rem}
+      section{padding:1rem 0}.lead{margin:.35rem 0 .75rem}
+      .cases,.methods,.two-col{display:block}.case,.method,.trace{margin:.4rem 0;padding:.5rem .7rem}
+      .route{padding:.3rem 0}
+      .case,.method,.trace,.note,pre{break-inside:avoid}
+      h1,h2,h3{break-after:avoid}
+      .snippet{background:white;color:black;border:1px solid #999}
+      @page{margin:1.4cm}
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to field notes</a>
+  <header><div class="shell"><a class="brand" href="./index.html"><span class="mark" aria-hidden="true">[]</span>Python Animation Lab</a><button class="print" id="print" type="button" hidden>Print notes</button></div></header>
+  <main id="main" class="shell">
+    <div class="intro"><h1>Linked-list field notes</h1><p>Keep these notes beside the animation. Read each diagram from the node named by <code>self</code>, follow the link that changes, then check which object the caller receives.</p></div>
+    <nav class="toc" aria-label="On this page"><a href="#extract">Extraction cases</a><a href="#methods">Item methods</a><a href="#append">Two-node append</a></nav>
+    <section id="extract" aria-labelledby="extract-heading">
+      <h2 id="extract-heading">Where does extraction leave you?</h2>
+      <p class="lead">Inspect <code>self._prev</code> and <code>self._next</code> before removing the selected node. Each row of nodes shows the chain before extraction. A dashed outline marks <code>self</code>.</p>
+      <div class="cases">
+        <article class="case"><h3>Only node</h3><div class="route" aria-hidden="true"><span class="node selected">A</span></div>
+          <p>Extract A. Both links on A already hold <code>None</code>. Create a fresh empty <code>Item()</code> for the remaining chain.</p><p class="result"><strong>Returns</strong> the new empty node. A still holds its original payload.</p></article>
+        <article class="case"><h3>Head</h3><div class="route" aria-hidden="true"><span class="node selected">A</span><span class="link">⇄</span><span class="node">B</span></div>
+          <p>Extract A from A, B. Follow A’s next link to B, then set <code>B._prev</code> to <code>None</code>. B becomes the head.</p><p class="result"><strong>Returns</strong> B, the former next neighbor.</p></article>
+        <article class="case"><h3>Tail</h3><div class="route" aria-hidden="true"><span class="node">A</span><span class="link">⇄</span><span class="node selected">B</span></div>
+          <p>Extract B from A, B. Follow B’s previous link to A, then set <code>A._next</code> to <code>None</code>. A becomes the tail.</p><p class="result"><strong>Returns</strong> A, the former previous neighbor.</p></article>
+        <article class="case"><h3>Middle</h3><div class="route" aria-hidden="true"><span class="node">A</span><span class="link">⇄</span><span class="node selected">B</span><span class="link">⇄</span><span class="node">C</span></div>
+          <p>Extract B from A, B, C. Set <code>A._next</code> to C and <code>C._prev</code> to A. The chain now runs directly between A and C.</p><p class="result"><strong>Returns</strong> C, the former next neighbor.</p></article>
+      </div>
+      <p class="note"><strong>Common final step.</strong> The method clears both links on <code>self</code> and returns the object it saved as <code>rest</code>. A variable that previously referenced the extracted node still references that detached node.</p>
+    </section>
+    <section id="methods" aria-labelledby="methods-heading">
+      <h2 id="methods-heading">What does each method return?</h2>
+      <p class="lead">This lab’s <code>Item</code> class permits <code>Item()</code>. That call creates one object with <code>None</code> in its payload and both links. Its identity matters when the first value arrives.</p>
+      <dl class="methods">
+        <div class="method"><dt><code>object()</code></dt><dd>Reads the payload. A new empty node returns <code>None</code>. A node created by <code>Item("A")</code> returns <code>"A"</code>.</dd></div>
+        <div class="method"><dt><code>next()</code> and <code>prev()</code></dt><dd>Return the neighboring node when its link exists. At the tail, <code>next()</code> returns the tail itself. At the head, <code>prev()</code> returns the head itself.</dd></div>
+        <div class="method"><dt><code>first()</code> and <code>last()</code></dt><dd>Walk the raw previous or next links until the relevant link is <code>None</code>. Return the endpoint reached.</dd></div>
+        <div class="method"><dt><code>append(value)</code> and <code>prepend(value)</code></dt><dd>Fill an empty receiver and return that same node. From a filled receiver, add a new node at the tail or head and return the new node.</dd></div>
+        <div class="method"><dt><code>insertAfter(value)</code> and <code>insertBefore(value)</code></dt><dd>From a filled receiver, splice a new node beside <code>self</code> and return it. An empty receiver takes the value and returns itself.</dd></div>
+        <div class="method"><dt><code>extract()</code></dt><dd>Detach the receiver and return an entry point into the remaining chain. The four cases above identify the exact return object.</dd></div>
+      </dl>
+      <p class="note"><strong>Traversal check.</strong> At the tail, <code>node._next is None</code> is true while <code>node.next() is node</code> is also true. A loop that repeatedly calls <code>next()</code> while waiting for it to return <code>None</code> can stay on the last node forever.</p>
+    </section>
+    <section id="append" aria-labelledby="append-heading">
+      <h2 id="append-heading">One append, two identities</h2>
+      <p class="lead">Start with a filled node holding A. Trace <code>first.append("B")</code> through the return statement. The names <code>first</code> and <code>second</code> belong to the caller.</p>
+      <div class="two-col">
+        <article class="trace"><h3>Inside the call</h3>
+          <ol><li><code>self</code> refers to A. Its payload is filled, so the method follows <code>last()</code> to the tail. Here, A is already the tail.</li>
+            <li>Create a new <code>Item("B")</code>. Its two links begin as <code>None</code>.</li>
+            <li>Set the new node’s previous link to A. Set A’s next link to the new node.</li>
+            <li>Return the new node. The caller binds <code>second</code> to B. The name <code>first</code> still refers to A.</li></ol>
+        </article>
+        <figure class="trace"><h3>After the return</h3>
+          <div class="memory" aria-hidden="true"><div class="object"><b>first · A</b><code>prev = None</code><code>next = B</code></div><span class="link">⇄</span><div class="object"><b>second · B</b><code>prev = A</code><code>next = None</code></div></div>
+          <figcaption>A’s next link points to B. B’s previous link points to A. A’s previous link and B’s next link both hold <code>None</code>.</figcaption>
+          <pre class="snippet"><code>first = Item("A")           # A exists
+second = first.append("B")  # Returns B
+first.next() is second      # True
+second.prev() is first      # True
+first is second             # False</code></pre>
+        </figure>
+      </div>
+      <p class="note"><strong>Try an empty start.</strong> With <code>first = Item()</code> followed by <code>second = first.append("A")</code>, the method fills the existing node. Now <code>first is second</code> evaluates to <code>True</code>.</p>
+    </section>
+  </main>
+  <footer class="shell"><a href="./index.html">Return to the lesson gallery</a></footer>
+  <script>
+    const printButton = document.getElementById('print');
+    printButton.hidden = false;
+    printButton.addEventListener('click', () => window.print());
+  </script>
+</body>
+</html>

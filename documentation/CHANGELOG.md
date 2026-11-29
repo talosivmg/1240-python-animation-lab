@@ -10,3 +10,6 @@ Planning 02 initialized. Six HTML animations, two JPGs and one PDF added under a
 
 ## 2026-11-28 — Assessment closeout and autonomous mission
 WO-001 completed and independently reviewed: nine assets assessed, six script syntax checks passed; browser validation remains pending due to environment limitations. Owner created and pushed annotated recovery tag; planning verified the tag resolves to the assessment completion commit. Owner authorized consolidated WO-002 including public deployment. No implementation or deployment performed by planning.
+
+## WO-002 public lesson library
+Implemented a static publication directory with six original lesson adaptations, 14 scenarios, a shared step player, printable field notes and independent-project credits. The original intake stays recoverable and outside the Pages source.
