@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Public pilot live — WO-002 complete",
+  "phase": "Animation fidelity and embedded workspace — WO-003 authorized, pending start",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -26,16 +26,18 @@
     "autonomous_development_authorized": true,
     "website_implemented": true,
     "website_tested": true,
-    "public_github_pages_deployment_verified": true
+    "public_github_pages_deployment_verified": true,
+    "wo002_release_checkpoint_verified": true,
+    "embedded_workspace_authorized": true
   },
   "work_orders": {
-    "pending": 0,
+    "pending": 1,
     "in_progress": 0,
     "completed": 3,
     "blocked": 0,
     "cancelled": 0
   },
-  "next_approval": null,
+  "next_approval": "WO-003 owner-authorized; awaiting developer start",
   "deployment": "Live — free public GitHub Pages, main /docs",
   "usage": "Foundation benchmark recorded privately by owner; account figures not published",
   "blockers": [],
@@ -77,5 +79,15 @@
     "preset_steps": 120,
     "public_pages": 9,
     "live_verification": "Desktop Edge, keyboard and emulated narrow widths. See completed WO-002 for evidence and remaining limits."
+  },
+  "wo002_release_checkpoint": {
+    "branch": "recovery/wo-002-release",
+    "commit": "7aae012941e0c517379be5c6a91915759b846028",
+    "verified": true
+  },
+  "embedded_workspace": {
+    "order": "work-orders/WO-003.md",
+    "execution_authorized": true,
+    "design": "Collapsible sidebar with embedded original HTML animations; quick lessons retained"
   }
 }

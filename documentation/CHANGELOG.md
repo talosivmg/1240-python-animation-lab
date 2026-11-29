@@ -13,3 +13,6 @@ WO-001 completed and independently reviewed: nine assets assessed, six script sy
 
 ## WO-002 public lesson library
 Implemented the responsive gallery, six lesson adaptations, fourteen preset scenarios, custom sorting input and printable linked-list field notes. Preserved all nine originals outside the Pages folder. Published and verified https://talosivmg.github.io/1240-python-animation-lab/ from release fc0336cb814d4cc0c9202421010854fa3065c234. [Release and test evidence](../work-orders/completed/WO-002.md).
+
+## WO-003 authorization
+Owner reviewed the public adaptations and found substantial loss of original instructional and visual depth. Approved embedded original animations with collapsible sidebar and optional quick lessons. Verified recovery branch recovery/wo-002-release at 7aae012941e0c517379be5c6a91915759b846028. Planning prepared the order; no website changes performed.
