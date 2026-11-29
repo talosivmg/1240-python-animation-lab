@@ -78,6 +78,14 @@
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     }
   });
+  const canvas = get("canvas");
+  canvas.addEventListener("keydown", event => {
+    if (event.target !== canvas || canvas.scrollWidth <= canvas.clientWidth) return;
+    if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+    event.preventDefault();
+    const distance = Math.max(48, Math.round(canvas.clientWidth / 4));
+    canvas.scrollLeft += event.key === "ArrowRight" ? distance : -distance;
+  });
   small.addEventListener("change",() => { mobileOpen = false; syncLayout(); });
   addEventListener("popstate",() => select());
   select();
