@@ -19,3 +19,7 @@ Owner reviewed the public adaptations and found substantial loss of original ins
 
 ## WO-003 embedded full animations
 Released [the animation workspace](https://talosivmg.github.io/1240-python-animation-lab/workspace.html) with six full HTML labs, collapsible navigation, keyboard panning and standalone access. Four copies are byte-identical; two retain their complete teaching sequences with original public sci-fi artwork. Preserved six optional quick lessons and both recovery refs. See [scope, fidelity and tests](../work-orders/completed/WO-003.md).
+
+## 2026-11-28 — Course credits and lecture video library
+
+Published the approved course acknowledgment and AI-generated content notice on the homepage and About page. Added a chronological index of 35 public instructor recordings and navigation from the study resources. Verified all destinations, corrected three provisional links, tested the deployed desktop and mobile layouts, and exercised the existing workspace and quick lessons. [WO-004 release checks](../work-orders/completed/WO-004.md).

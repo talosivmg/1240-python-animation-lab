@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Verifying lecture recordings and preparing course attribution",
+  "phase": "WO-004 completed — course credits and lecture library live",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -29,12 +29,13 @@
     "public_github_pages_deployment_verified": true,
     "wo002_release_checkpoint_verified": true,
     "embedded_workspace_authorized": true,
-    "embedded_workspace_published": true
+    "embedded_workspace_published": true,
+    "course_credits_and_lecture_library_published": true
   },
   "work_orders": {
     "pending": 0,
-    "in_progress": 1,
-    "completed": 4,
+    "in_progress": 0,
+    "completed": 5,
     "blocked": 0,
     "cancelled": 0
   },
@@ -73,13 +74,13 @@
   },
   "website": {
     "url": "https://talosivmg.github.io/1240-python-animation-lab/",
-    "release_commit": "ee41af428dbdabf2702f3b78429b3a26992f48b5",
-    "pages_workflow": "https://github.com/talosivmg/1240-python-animation-lab/actions/runs/46215489833",
+    "release_commit": "e7fe64df2ffa4669d2c0b0e88705ec4396a9eada",
+    "pages_workflow": "https://github.com/talosivmg/1240-python-animation-lab/actions/runs/46217994674",
     "lessons": 6,
     "preset_scenarios": 14,
     "preset_steps": 120,
-    "public_pages": 16,
-    "live_verification": "Full-lab matrix and Edge verification in completed WO-003; preset_scenarios and preset_steps describe the retained quick lessons.",
+    "public_pages": 17,
+    "live_verification": "WO-004 verified 17 public HTML routes, desktop and mobile credit/library layouts, library keyboard navigation, all six quick-lesson step controls, and an original embedded pointer animation. See completed WO-003 for the full animation test matrix.",
     "quick_lessons": 6,
     "full_labs": 6
   },
@@ -103,9 +104,23 @@
     "quick_lesson_links_verified": 6
   },
   "course_resources": {
-    "order": "work-orders/in-progress/WO-004.md",
+    "order": "work-orders/completed/WO-004.md",
     "lecture_entries": 35,
     "link_verification": "35 public JoesTA watch pages matched to CSCS1240F26 sessions 01–35. Three provisional URLs corrected.",
-    "status": "Website integration committed; public release checks in progress."
+    "status": "Published and verified",
+    "public_url": "https://talosivmg.github.io/1240-python-animation-lab/lectures.html",
+    "verified_links": 35,
+    "unverified_links": 0,
+    "months": {
+      "August": 4,
+      "September": 12,
+      "October": 10,
+      "November": 9
+    },
+    "corrected_sessions": [
+      5,
+      13,
+      14
+    ]
   }
 }
