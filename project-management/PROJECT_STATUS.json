@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Website Design & Requirements — technical assessment approval pending",
+  "phase": "Website Design & Requirements — technical assessment in progress",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -23,13 +23,13 @@
     "hybrid_git_protocol_approved": true
   },
   "work_orders": {
-    "pending": 1,
-    "in_progress": 0,
+    "pending": 0,
+    "in_progress": 1,
     "completed": 1,
     "blocked": 0,
     "cancelled": 0
   },
-  "next_approval": "Owner review and explicit execution authorization for WO-001 — Technical Assessment",
+  "next_approval": null,
   "deployment": "Not initiated",
   "usage": "Foundation benchmark recorded privately by owner; account figures not published",
   "blockers": [],
