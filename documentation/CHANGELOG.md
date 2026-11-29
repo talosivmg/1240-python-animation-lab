@@ -16,3 +16,6 @@ Implemented the responsive gallery, six lesson adaptations, fourteen preset scen
 
 ## WO-003 authorization
 Owner reviewed the public adaptations and found substantial loss of original instructional and visual depth. Approved embedded original animations with collapsible sidebar and optional quick lessons. Verified recovery branch recovery/wo-002-release at 7aae012941e0c517379be5c6a91915759b846028. Planning prepared the order; no website changes performed.
+
+## WO-003 embedded full animations
+Released [the animation workspace](https://talosivmg.github.io/1240-python-animation-lab/workspace.html) with six full HTML labs, collapsible navigation, keyboard panning and standalone access. Four copies are byte-identical; two retain their complete teaching sequences with original public sci-fi artwork. Preserved six optional quick lessons and both recovery refs. See [scope, fidelity and tests](../work-orders/completed/WO-003.md).

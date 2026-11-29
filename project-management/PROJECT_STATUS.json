@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Embedded workspace implemented — published testing in progress",
+  "phase": "Public full-animation workspace live — WO-003 complete",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -28,12 +28,13 @@
     "website_tested": true,
     "public_github_pages_deployment_verified": true,
     "wo002_release_checkpoint_verified": true,
-    "embedded_workspace_authorized": true
+    "embedded_workspace_authorized": true,
+    "embedded_workspace_published": true
   },
   "work_orders": {
     "pending": 0,
-    "in_progress": 1,
-    "completed": 3,
+    "in_progress": 0,
+    "completed": 4,
     "blocked": 0,
     "cancelled": 0
   },
@@ -72,13 +73,15 @@
   },
   "website": {
     "url": "https://talosivmg.github.io/1240-python-animation-lab/",
-    "release_commit": "fc0336cb814d4cc0c9202421010854fa3065c234",
-    "pages_workflow": "https://github.com/talosivmg/1240-python-animation-lab/actions/runs/46213383752",
+    "release_commit": "ee41af428dbdabf2702f3b78429b3a26992f48b5",
+    "pages_workflow": "https://github.com/talosivmg/1240-python-animation-lab/actions/runs/46215489833",
     "lessons": 6,
     "preset_scenarios": 14,
     "preset_steps": 120,
-    "public_pages": 9,
-    "live_verification": "Desktop Edge, keyboard and emulated narrow widths. See completed WO-002 for evidence and remaining limits."
+    "public_pages": 16,
+    "live_verification": "Full-lab matrix and Edge verification in completed WO-003; preset_scenarios and preset_steps describe the retained quick lessons.",
+    "quick_lessons": 6,
+    "full_labs": 6
   },
   "wo002_release_checkpoint": {
     "branch": "recovery/wo-002-release",
@@ -86,8 +89,17 @@
     "verified": true
   },
   "embedded_workspace": {
-    "order": "work-orders/in-progress/WO-003.md",
+    "order": "work-orders/completed/WO-003.md",
     "execution_authorized": true,
-    "design": "Collapsible sidebar with embedded original HTML animations; quick lessons retained"
+    "design": "Collapsible sidebar with embedded original HTML animations; quick lessons retained",
+    "url": "https://talosivmg.github.io/1240-python-animation-lab/workspace.html?lab=breadcrumbs",
+    "full_labs": 6,
+    "byte_identical_copies": 4,
+    "tactical_artwork_adaptations": 2,
+    "linked_list_scenarios": 46,
+    "linked_list_steps_verified": 144,
+    "cross_file_steps_verified": 15,
+    "standalone_links_verified": 6,
+    "quick_lesson_links_verified": 6
   }
 }

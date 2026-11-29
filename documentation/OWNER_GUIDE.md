@@ -8,6 +8,8 @@ GitHub Pages serves `main` → `/docs`. The site is plain HTML, CSS and JavaScri
 
 | Location | Responsibility |
 |---|---|
+| `docs/workspace.html`, `docs/workspace.js`, `docs/workspace.css` | Full-lab catalog, sidebar, iframe, keyboard and narrow-screen layout |
+| `docs/labs/*.html` | Published copies of the six full animations. See the WO-003 fidelity matrix before editing. |
 | `docs/index.html`, `docs/gallery.js` | Lesson cards, topic filter and the short interactive sorting demonstration |
 | `docs/lessons/*.html` | Six stable direct links, introductory text, accessible labels and scenario choices |
 | `docs/traces.js` | Worked scenarios, source lines, values, directed links, predicted answers and explanations |
@@ -40,3 +42,6 @@ To recover a prior **working website**, choose a known-good website commit from 
 
 Pull approved remote changes before editing locally. Add original HTML and assets only after checking public-sharing suitability. Describe changes to the developer; approve staging, commit and push. Use planning chat to approve work orders and dashboard chat to view status. Local execution permissions remain unverified.
 The hybrid protocol above supersedes the initial local-permissions note.
+
+## Full-animation workspace
+The six `.lab-link` entries in `docs/workspace.html` map stable lab IDs to their full and quick-lesson paths. To change a lab, compare its published copy with the preserved source in `animations/`, then test both the frame and standalone route. Test sidebar collapse, mobile pan, playback, sound toggles and the code listing. For a scoped rollback to the previous quick-learning website, the additional recovery branch `recovery/wo-002-release` holds the published WO-002 state at `7aae012941e0c517379be5c6a91915759b846028`. Apply the recovery process above on a new branch, without moving either checkpoint.
