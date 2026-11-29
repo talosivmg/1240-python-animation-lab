@@ -3,4 +3,4 @@
 |---|---|---|---|---|
 | WO-000 | Verify developer environment | Completed | Owner authorized | completed/WO-000.md |
 | WO-001 | Technical assessment | Completed | Owner authorized | completed/WO-001.md |
-
+| WO-002 | Autonomous Website Development | Pending start | Owner authorized — includes free public deployment | WO-002.md |
