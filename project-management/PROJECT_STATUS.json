@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Public website implemented — validation and Pages setup",
+  "phase": "Public pilot live — WO-002 complete",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -24,17 +24,19 @@
     "technical_assessment_completed": true,
     "recovery_checkpoint_verified": true,
     "autonomous_development_authorized": true,
-    "website_implemented": true
+    "website_implemented": true,
+    "website_tested": true,
+    "public_github_pages_deployment_verified": true
   },
   "work_orders": {
     "pending": 0,
-    "in_progress": 1,
-    "completed": 2,
+    "in_progress": 0,
+    "completed": 3,
     "blocked": 0,
     "cancelled": 0
   },
   "next_approval": null,
-  "deployment": "Release files prepared in docs/; GitHub Pages enablement and public verification pending",
+  "deployment": "Live — free public GitHub Pages, main /docs",
   "usage": "Foundation benchmark recorded privately by owner; account figures not published",
   "blockers": [],
   "asset_intake": {
@@ -61,9 +63,19 @@
     "verified": true
   },
   "autonomous_mission": {
-    "order": "work-orders/in-progress/WO-002.md",
+    "order": "work-orders/completed/WO-002.md",
     "execution_authorized": true,
     "public_github_pages_authorized": true,
     "intermediate_approvals_required": false
+  },
+  "website": {
+    "url": "https://talosivmg.github.io/1240-python-animation-lab/",
+    "release_commit": "fc0336cb814d4cc0c9202421010854fa3065c234",
+    "pages_workflow": "https://github.com/talosivmg/1240-python-animation-lab/actions/runs/46213383752",
+    "lessons": 6,
+    "preset_scenarios": 14,
+    "preset_steps": 120,
+    "public_pages": 9,
+    "live_verification": "Desktop Edge, keyboard and emulated narrow widths. See completed WO-002 for evidence and remaining limits."
   }
 }

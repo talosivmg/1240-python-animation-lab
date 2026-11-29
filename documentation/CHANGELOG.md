@@ -12,4 +12,4 @@ Planning 02 initialized. Six HTML animations, two JPGs and one PDF added under a
 WO-001 completed and independently reviewed: nine assets assessed, six script syntax checks passed; browser validation remains pending due to environment limitations. Owner created and pushed annotated recovery tag; planning verified the tag resolves to the assessment completion commit. Owner authorized consolidated WO-002 including public deployment. No implementation or deployment performed by planning.
 
 ## WO-002 public lesson library
-Implemented a static publication directory with six original lesson adaptations, 14 scenarios, a shared step player, printable field notes and independent-project credits. The original intake stays recoverable and outside the Pages source.
+Implemented the responsive gallery, six lesson adaptations, fourteen preset scenarios, custom sorting input and printable linked-list field notes. Preserved all nine originals outside the Pages folder. Published and verified https://talosivmg.github.io/1240-python-animation-lab/ from release fc0336cb814d4cc0c9202421010854fa3065c234. [Release and test evidence](../work-orders/completed/WO-002.md).
