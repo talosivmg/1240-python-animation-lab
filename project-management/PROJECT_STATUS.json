@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Animation fidelity and embedded workspace — WO-003 authorized, pending start",
+  "phase": "Embedding and verifying the full animations",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -31,13 +31,13 @@
     "embedded_workspace_authorized": true
   },
   "work_orders": {
-    "pending": 1,
-    "in_progress": 0,
+    "pending": 0,
+    "in_progress": 1,
     "completed": 3,
     "blocked": 0,
     "cancelled": 0
   },
-  "next_approval": "WO-003 owner-authorized; awaiting developer start",
+  "next_approval": null,
   "deployment": "Live — free public GitHub Pages, main /docs",
   "usage": "Foundation benchmark recorded privately by owner; account figures not published",
   "blockers": [],
@@ -86,7 +86,7 @@
     "verified": true
   },
   "embedded_workspace": {
-    "order": "work-orders/WO-003.md",
+    "order": "work-orders/in-progress/WO-003.md",
     "execution_authorized": true,
     "design": "Collapsible sidebar with embedded original HTML animations; quick lessons retained"
   }
