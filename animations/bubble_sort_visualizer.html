@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bubble Sort Step-by-Step Visualizer</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --unsorted: #3b82f6;
+      --comparing: #f59e0b;
+      --swapping: #ef4444;
+      --sorted: #10b981;
+      --accent: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 840px;
+      background-color: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      background-color: #334155;
+      color: var(--text);
+      border: 1px solid #475569;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s, transform 0.1s;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: #475569;
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    button.primary {
+      background-color: #2563eb;
+      border-color: #3b82f6;
+    }
+
+    button.primary:hover:not(:disabled) {
+      background-color: #1d4ed8;
+    }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 18px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 13px;
+      height: 13px;
+      border-radius: 4px;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .metric-card {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .metric-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--accent);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .chart-stage {
+      background-color: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 36px 20px 18px;
+      height: 310px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      gap: 14px;
+      position: relative;
+      margin-bottom: 18px;
+    }
+
+    /* Active Unsorted Boundary Highlight Zone */
+    .boundary-zone {
+      position: absolute;
+      top: 12px;
+      bottom: 10px;
+      background: rgba(56, 189, 248, 0.13);
+      border: 1px solid rgba(56, 189, 248, 0.38);
+      border-radius: 12px;
+      pointer-events: none;
+      transition: left 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  width 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 0.25s ease;
+      z-index: 1;
+    }
+
+    .boundary-label {
+      position: absolute;
+      top: 7px;
+      right: 12px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #7dd3fc;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      letter-spacing: 0.02em;
+    }
+
+    .bar-col {
+      flex: 1;
+      max-width: 96px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      position: relative;
+      z-index: 2;
+    }
+
+    .bar-val {
+      font-size: 0.9rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .bar {
+      width: 100%;
+      border-radius: 10px 10px 4px 4px;
+      transition: height 0.28s ease, background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .bar.unsorted { background-color: var(--unsorted); }
+    .bar.comparing { background-color: var(--comparing); transform: scaleY(1.02); }
+    .bar.swapping { background-color: var(--swapping); transform: scaleY(1.04); }
+    .bar.sorted { background-color: var(--sorted); }
+
+    .bar-idx {
+      margin-top: 10px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .status-box {
+      background-color: var(--bg);
+      border-left: 4px solid var(--accent);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      font-size: 0.95rem;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    .code-box {
+      background-color: #090d16;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.84rem;
+      line-height: 1.55;
+      color: #cbd5e1;
+      overflow-x: auto;
+    }
+
+    .code-line {
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .code-line.active {
+      background-color: rgba(56, 189, 248, 0.18);
+      color: #ffffff;
+    }
+
+    @media (max-width: 600px) {
+      .metrics {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Bubble Sort Step-by-Step Visualizer</h1>
+        <p>In-place ascending sort with shrinking unsorted zone <code>0 .. n - i - 1</code></p>
+      </div>
+      <div class="controls">
+        <button id="playBtn" class="primary">Play</button>
+        <button id="stepBtn">Step</button>
+        <button id="resetBtn">Reset (Initial)</button>
+        <button id="randomBtn">Scramble</button>
+      </div>
+    </header>
+
+    <div class="legend">
+      <div class="legend-item"><span class="swatch" style="background: rgba(56, 189, 248, 0.28); border: 1px solid rgba(56, 189, 248, 0.6);"></span>Active Sort Zone (0..boundary)</div>
+      <div class="legend-item"><span class="swatch" style="background: var(--unsorted);"></span>Unsorted</div>
+      <div class="legend-item"><span class="swatch" style="background: var(--comparing);"></span>Comparing (j, j + 1)</div>
+      <div class="legend-item"><span class="swatch" style="background: var(--swapping);"></span>Swapping</div>
+      <div class="legend-item"><span class="swatch" style="background: var(--sorted);"></span>Sorted Tail</div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric-card">
+        <div class="metric-label">Outer Pass (i)</div>
+        <div class="metric-value" id="metricI">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Inner Index (j)</div>
+        <div class="metric-value" id="metricJ">0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Boundary (n - i - 1)</div>
+        <div class="metric-value" id="metricBoundary">5</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Comparisons / Swaps</div>
+        <div class="metric-value" id="metricCounts">0 / 0</div>
+      </div>
+    </div>
+
+    <div class="chart-stage" id="chartStage">
+      <div class="boundary-zone" id="boundaryZone">
+        <span class="boundary-label" id="boundaryLabel">unsorted: 0..5</span>
+      </div>
+    </div>
+
+    <div class="status-box" id="statusBox">
+      Ready. Click <strong>Step</strong> to compare adjacent items or <strong>Play</strong> to run automatically.
+    </div>
+
+    <div class="code-box">
+      <div class="code-line" id="lineOuter">for i in range(n):</div>
+      <div class="code-line" id="lineInner">&nbsp;&nbsp;&nbsp;&nbsp;for j in range(0, n - i - 1):</div>
+      <div class="code-line" id="lineCond">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;if values[j] &gt; values[j + 1]:</div>
+      <div class="code-line" id="lineSwap">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;values[j], values[j + 1] = values[j + 1], values[j]</div>
+    </div>
+  </div>
+
+  <script>
+    const INITIAL_VALUES = [42.5, 18.0, 65.2, 12.4, 51.0, 29.8];
+
+    let values = [...INITIAL_VALUES];
+    let n = values.length;
+    let i = 0;
+    let j = 0;
+    let phase = "compare"; // "compare" | "swap" | "done"
+    let comparisons = 0;
+    let swaps = 0;
+    let timer = null;
+
+    const chartStage = document.getElementById("chartStage");
+    const boundaryZone = document.getElementById("boundaryZone");
+    const boundaryLabel = document.getElementById("boundaryLabel");
+    const statusBox = document.getElementById("statusBox");
+    const metricI = document.getElementById("metricI");
+    const metricJ = document.getElementById("metricJ");
+    const metricBoundary = document.getElementById("metricBoundary");
+    const metricCounts = document.getElementById("metricCounts");
+
+    const playBtn = document.getElementById("playBtn");
+    const stepBtn = document.getElementById("stepBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const randomBtn = document.getElementById("randomBtn");
+
+    const lineOuter = document.getElementById("lineOuter");
+    const lineInner = document.getElementById("lineInner");
+    const lineCond = document.getElementById("lineCond");
+    const lineSwap = document.getElementById("lineSwap");
+
+    function highlightCode(activeId) {
+      [lineOuter, lineInner, lineCond, lineSwap].forEach(el => el.classList.remove("active"));
+      if (activeId) {
+        document.getElementById(activeId).classList.add("active");
+      }
+    }
+
+    function updateBoundaryHighlight() {
+      const cols = chartStage.querySelectorAll(".bar-col");
+      const activeEndIdx = n - i - 1;
+
+      if (phase === "done" || activeEndIdx <= 0 || cols.length === 0) {
+        boundaryZone.style.opacity = "0";
+        return;
+      }
+
+      const stageRect = chartStage.getBoundingClientRect();
+      const firstRect = cols[0].getBoundingClientRect();
+      const lastActiveRect = cols[activeEndIdx].getBoundingClientRect();
+
+      const padX = 12;
+      const leftPx = (firstRect.left - stageRect.left) - padX;
+      const widthPx = (lastActiveRect.right - firstRect.left) + (padX * 2);
+
+      boundaryZone.style.opacity = "1";
+      boundaryZone.style.left = `${Math.max(8, leftPx)}px`;
+      boundaryZone.style.width = `${widthPx}px`;
+      boundaryLabel.textContent = `unsorted: 0..${activeEndIdx}`;
+    }
+
+    function render() {
+      const maxVal = Math.max(...values, 70);
+      const boundary = Math.max(0, n - i - 1);
+
+      metricI.textContent = phase === "done" ? "Done" : i;
+      metricJ.textContent = phase === "done" ? "-" : j;
+      metricBoundary.textContent = phase === "done" ? "0" : boundary;
+      metricCounts.textContent = `${comparisons} / ${swaps}`;
+
+      // Remove existing bar columns while keeping boundaryZone intact
+      chartStage.querySelectorAll(".bar-col").forEach(el => el.remove());
+
+      values.forEach((val, idx) => {
+        const col = document.createElement("div");
+        col.className = "bar-col";
+
+        const label = document.createElement("div");
+        label.className = "bar-val";
+        label.textContent = val.toFixed(1);
+
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        const heightPct = Math.max(14, Math.round((val / maxVal) * 185));
+        bar.style.height = `${heightPct}px`;
+
+        if (phase === "done" || idx >= n - i) {
+          bar.classList.add("sorted");
+        } else if (idx === j || idx === j + 1) {
+          bar.classList.add(phase === "swap" ? "swapping" : "comparing");
+        } else {
+          bar.classList.add("unsorted");
+        }
+
+        const idxLabel = document.createElement("div");
+        idxLabel.className = "bar-idx";
+        idxLabel.textContent = `[${idx}]`;
+
+        col.appendChild(label);
+        col.appendChild(bar);
+        col.appendChild(idxLabel);
+        chartStage.appendChild(col);
+      });
+
+      stepBtn.disabled = phase === "done";
+      playBtn.disabled = phase === "done";
+
+      requestAnimationFrame(updateBoundaryHighlight);
+    }
+
+    function stopAutoPlay() {
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      playBtn.textContent = "Play";
+    }
+
+    function step() {
+      if (phase === "done") {
+        stopAutoPlay();
+        return;
+      }
+
+      const boundary = n - i - 1;
+
+      if (boundary <= 0) {
+        phase = "done";
+        highlightCode(null);
+        statusBox.innerHTML = `<strong>Complete!</strong> All ${n} items are sorted in ascending order after ${comparisons} comparisons and ${swaps} swaps.`;
+        stopAutoPlay();
+        render();
+        return;
+      }
+
+      if (phase === "compare") {
+        comparisons++;
+        highlightCode("lineCond");
+        const left = values[j];
+        const right = values[j + 1];
+
+        if (left > right) {
+          phase = "swap";
+          statusBox.innerHTML = `<strong>Pass i=${i}, j=${j}:</strong> <code>values[${j}]</code> (${left.toFixed(1)}) &gt; <code>values[${j + 1}]</code> (${right.toFixed(1)}) is <strong>True</strong> — preparing to swap.`;
+        } else {
+          statusBox.innerHTML = `<strong>Pass i=${i}, j=${j}:</strong> <code>values[${j}]</code> (${left.toFixed(1)}) &gt; <code>values[${j + 1}]</code> (${right.toFixed(1)}) is <strong>False</strong> — no swap needed.`;
+          advanceCursor();
+        }
+        render();
+        return;
+      }
+
+      if (phase === "swap") {
+        swaps++;
+        highlightCode("lineSwap");
+        const temp = values[j];
+        values[j] = values[j + 1];
+        values[j + 1] = temp;
+        statusBox.innerHTML = `<strong>Swapped!</strong> <code>values[${j}]</code> and <code>values[${j + 1}]</code> traded places (${values[j].toFixed(1)} &harr; ${values[j + 1].toFixed(1)}).`;
+        phase = "compare";
+        advanceCursor();
+        render();
+      }
+    }
+
+    function advanceCursor() {
+      j++;
+      if (j >= n - i - 1) {
+        i++;
+        j = 0;
+        if (n - i - 1 <= 0) {
+          phase = "done";
+          highlightCode(null);
+          statusBox.innerHTML = `<strong>Complete!</strong> All ${n} items are sorted in ascending order after ${comparisons} comparisons and ${swaps} swaps.`;
+          stopAutoPlay();
+        }
+      }
+    }
+
+    function resetState(newValues) {
+      stopAutoPlay();
+      values = [...newValues];
+      n = values.length;
+      i = 0;
+      j = 0;
+      phase = "compare";
+      comparisons = 0;
+      swaps = 0;
+      highlightCode("lineInner");
+      statusBox.innerHTML = `Ready. Click <strong>Step</strong> to compare <code>values[0]</code> (${values[0].toFixed(1)}) and <code>values[1]</code> (${values[1].toFixed(1)}), or click <strong>Play</strong>.`;
+      render();
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (timer) {
+        stopAutoPlay();
+      } else {
+        playBtn.textContent = "Pause";
+        step();
+        timer = setInterval(step, 700);
+      }
+    });
+
+    stepBtn.addEventListener("click", () => {
+      stopAutoPlay();
+      step();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      resetState(INITIAL_VALUES);
+    });
+
+    randomBtn.addEventListener("click", () => {
+      const scrambled = Array.from({ length: 6 }, () => Number((Math.random() * 75 + 10).toFixed(1)));
+      resetState(scrambled);
+    });
+
+    window.addEventListener("resize", updateBoundaryHighlight);
+
+    resetState(INITIAL_VALUES);
+  </script>
+</body>
+</html>

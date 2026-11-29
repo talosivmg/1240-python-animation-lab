@@ -1,0 +1,1546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cross-File Execution Visualizer: item.py ↔ fruit.py</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Inter, JetBrains Mono & Orbitron Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0b0f19;
+      color: #f1f5f9;
+      background-image:
+        radial-gradient(rgba(56, 189, 248, 0.1) 1px, transparent 1.5px),
+        radial-gradient(ellipse at top, rgba(30, 41, 59, 0.55), transparent 70%);
+      background-size: 28px 28px, 100% 100%;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .font-lcars {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    /* IDE Code Line Highlighting */
+    .code-row {
+      transition: background-color 0.25s ease, border-color 0.25s ease, opacity 0.25s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .code-row-active {
+      background-color: rgba(245, 158, 11, 0.2);
+      border-left-color: #f59e0b;
+      box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.14);
+    }
+
+    .code-row-callback {
+      background-color: rgba(16, 185, 129, 0.22);
+      border-left-color: #10b981;
+      box-shadow: inset 0 0 18px rgba(16, 185, 129, 0.16);
+    }
+
+    .code-row-waiting {
+      background-color: rgba(56, 189, 248, 0.1);
+      border-left-color: rgba(56, 189, 248, 0.55);
+    }
+
+    /* Animated Cross-File Bridge Path */
+    .bridge-curve {
+      stroke-dasharray: 8 6;
+      animation: bridgeDash 0.9s linear infinite;
+    }
+
+    @keyframes bridgeDash {
+      to {
+        stroke-dashoffset: -28;
+      }
+    }
+
+    /* Node Card & Pointer Animations */
+    .heap-node-card {
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.35s ease,
+                  box-shadow 0.35s ease,
+                  background-color 0.35s ease;
+    }
+
+    .node-enter {
+      animation: nodeSpawn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes nodeSpawn {
+      0% {
+        opacity: 0;
+        transform: translateY(14px) scale(0.88);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .badge-pop {
+      animation: badgePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes badgePop {
+      0% {
+        transform: scale(0.7);
+        opacity: 0;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .alias-glow {
+      animation: aliasPulse 1.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes aliasPulse {
+      0% {
+        box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.45), 0 0 14px rgba(16, 185, 129, 0.25);
+      }
+      100% {
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.7), 0 0 24px rgba(16, 185, 129, 0.45);
+      }
+    }
+
+    .stdout-line-new {
+      animation: stdoutSlide 0.35s ease-out forwards;
+    }
+
+    @keyframes stdoutSlide {
+      0% {
+        opacity: 0;
+        transform: translateX(-8px);
+        background-color: rgba(16, 185, 129, 0.25);
+      }
+      100% {
+        opacity: 1;
+        transform: translateX(0);
+        background-color: transparent;
+      }
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- 1. Top Header Bar -->
+  <header class="sticky top-0 z-30 bg-slate-950/95 backdrop-blur border-b border-slate-800 shadow-xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Title & LCARS / Python Badge -->
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center">
+            <span class="px-2.5 py-1 rounded-l-full bg-amber-500 text-slate-950 font-lcars font-extrabold text-[11px]">
+              LCARS • PY
+            </span>
+            <span class="px-2.5 py-1 rounded-r-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-mono font-semibold text-[11px]">
+              Visitor Pattern
+            </span>
+          </div>
+          <h1 class="text-sm sm:text-base md:text-lg font-bold tracking-tight text-slate-100">
+            Cross-File Execution Visualizer:
+            <span class="font-mono text-sky-400">item.py</span>
+            <span class="text-amber-400 mx-1">↔</span>
+            <span class="font-mono text-emerald-400">fruit.py</span>
+          </h1>
+        </div>
+
+        <!-- Playback Controls & Step Counter -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="resetVisualizer()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-mono text-xs border border-slate-700 transition">
+            Reset
+          </button>
+
+          <button id="btn-prev" onclick="prevStep()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-mono text-xs border border-slate-700 transition">
+            ← Previous Step
+          </button>
+
+          <button id="btn-play" onclick="togglePlay()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-xs transition shadow-md shadow-amber-500/20">
+            <svg id="icon-play" class="w-3.5 h-3.5 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+            <svg id="icon-pause" class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zm6.5 0a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+            <span id="play-label">Pause</span>
+          </button>
+
+          <button id="btn-next" onclick="nextStep()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-slate-200 font-mono text-xs border border-slate-700 transition">
+            Next Step →
+          </button>
+
+          <div class="flex items-center gap-1.5 text-xs text-slate-400 ml-1">
+            <label for="speed-select" class="hidden sm:inline font-mono">Speed:</label>
+            <select id="speed-select" onchange="changeSpeed()" class="bg-slate-900 border border-slate-700 text-amber-300 font-mono rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:border-amber-500">
+              <option value="3600">0.5x</option>
+              <option value="2400" selected>1.0x</option>
+              <option value="1600">1.5x</option>
+              <option value="1050">2.0x</option>
+            </select>
+          </div>
+
+          <span id="step-badge" class="px-3 py-1.5 rounded-full bg-amber-500/15 border border-amber-500/40 text-amber-300 font-mono font-semibold text-xs">
+            Step 1 of 15
+          </span>
+        </div>
+      </div>
+
+      <!-- Compact Timeline Scrubber Pills -->
+      <div id="step-scrubber" class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-4 flex-1 flex flex-col gap-4">
+
+    <!-- 2. Plain-English Step Narration Banner -->
+    <section class="bg-slate-900/95 border-l-4 border-amber-500 rounded-r-2xl rounded-l-lg p-3.5 sm:p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-start gap-3">
+        <div id="narration-step-num" class="shrink-0 w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-lcars font-extrabold text-xs flex items-center justify-center mt-0.5">
+          1
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 id="narration-title" class="text-sm sm:text-base font-bold text-amber-300">
+              Loading execution step...
+            </h2>
+            <span id="narration-direction-pill" class="px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40">
+              fruit.py → item.py
+            </span>
+          </div>
+          <p id="narration-desc" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">
+            Step narration details.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. Side-by-Side IDE Code Panes + Cross-File SVG Bridge Overlay -->
+    <section id="ide-bridge-wrapper" class="relative grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-0 items-stretch">
+
+      <!-- SVG Overlay Drawing Cross-File Call Arrow & Traveling Pulse -->
+      <svg id="cross-file-svg" class="hidden lg:block absolute inset-0 w-full h-full pointer-events-none z-20" overflow="visible">
+        <defs>
+          <marker id="call-arrow-left" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+            <path d="M0,1 L9,5 L0,9 Z" fill="#38bdf8" />
+          </marker>
+          <marker id="call-arrow-right" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+            <path d="M0,1 L9,5 L0,9 Z" fill="#10b981" />
+          </marker>
+          <filter id="bridge-glow" x="-30%" y="-30%" width="160%" height="160%">
+            <feGaussianBlur stdDeviation="3" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+        <g id="bridge-svg-group"></g>
+      </svg>
+
+      <!-- Floating Call Label Pill on the Center Bridge -->
+      <div id="bridge-pill-container" class="hidden lg:flex pointer-events-none absolute z-30 left-1/2 -translate-x-1/2 transition-all duration-300" style="top: 120px;">
+        <div id="bridge-pill" class="px-3 py-1 rounded-full font-mono text-[11px] font-bold shadow-xl border backdrop-blur-md whitespace-nowrap bg-slate-950/95 border-sky-400 text-sky-300">
+          ← fruit.forEach(stand)
+        </div>
+      </div>
+
+      <!-- Left Pane: item.py (Doubly-Linked List Library) -->
+      <div class="lg:col-span-6 lg:mr-6 bg-[#161b26] border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- IDE Tab Header -->
+        <div class="px-4 py-2.5 bg-[#0f131c] border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+            <span class="ml-2 px-2.5 py-0.5 rounded-md bg-[#1e2536] text-sky-300 font-mono text-xs font-semibold border border-sky-500/30">
+              item.py
+            </span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">Doubly-Linked List Library</span>
+          </div>
+          <span id="item-status-badge" class="text-[10.5px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400">
+            STANDBY
+          </span>
+        </div>
+
+        <!-- Scrollable Code Lines for item.py -->
+        <div id="item-code-container" onscroll="updateCrossFileBridge()" class="py-2 overflow-y-auto max-h-[370px] lg:max-h-[410px] text-[12px] sm:text-[12.5px] leading-[1.45rem] font-mono">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Mobile Cross-File Call Indicator (shown on < lg screens) -->
+      <div id="mobile-bridge-banner" class="lg:hidden flex items-center justify-center">
+        <div id="mobile-bridge-pill" class="px-3.5 py-1.5 rounded-full font-mono text-xs font-bold bg-slate-900 border border-sky-400/60 text-sky-300 shadow">
+          fruit.py ↔ item.py
+        </div>
+      </div>
+
+      <!-- Right Pane: fruit.py (Client Application) -->
+      <div class="lg:col-span-6 lg:ml-6 bg-[#161b26] border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <!-- IDE Tab Header -->
+        <div class="px-4 py-2.5 bg-[#0f131c] border-b border-slate-800 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500/80"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+            <span class="ml-2 px-2.5 py-0.5 rounded-md bg-[#1e2536] text-emerald-300 font-mono text-xs font-semibold border border-emerald-500/30">
+              fruit.py
+            </span>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">Client Application &amp; Stand</span>
+          </div>
+          <span id="fruit-status-badge" class="text-[10.5px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
+            EXECUTING
+          </span>
+        </div>
+
+        <!-- Code Lines for fruit.py -->
+        <div id="fruit-code-container" onscroll="updateCrossFileBridge()" class="py-2 overflow-y-auto max-h-[370px] lg:max-h-[410px] text-[12px] sm:text-[12.5px] leading-[1.45rem] font-mono flex-1">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Embedded Quick Legend inside bottom of fruit.py pane -->
+        <div class="px-4 py-2.5 bg-[#0f131c] border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-400">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-amber-500/40 border border-amber-400"></span> Active Line
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-500/40 border border-emerald-400"></span> Callback (withItem)
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-sm bg-sky-500/25 border border-sky-400/60"></span> Waiting Caller
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Live Memory & Doubly-Linked List Stage + stdout Console -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+
+      <!-- Left 8 Columns: Doubly-Linked List Diagram + Object Alias Identity Panel -->
+      <div class="lg:col-span-8 flex flex-col gap-4">
+
+        <!-- Doubly-Linked List Heap Diagram -->
+        <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-800">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-lcars font-bold uppercase tracking-wider text-sky-400">
+                Doubly-Linked List Heap Memory (Item Chain)
+              </span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+              <span class="px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40">
+                fruit (fruit.py)
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40">
+                self (item.py)
+              </span>
+              <span class="px-2 py-0.5 rounded-full bg-purple-500/25 text-purple-200 border border-purple-400/50">
+                iter (forEach)
+              </span>
+            </div>
+          </div>
+
+          <!-- Horizontal Scrollable / Flex Node Chain -->
+          <div id="dll-stage" class="min-h-[145px] flex flex-wrap items-center justify-center gap-2 sm:gap-3 py-4 px-2 rounded-xl bg-slate-950/90 border border-slate-800/80">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Object Alias / Memory Identity Panel -->
+        <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-lcars font-bold uppercase tracking-wider text-emerald-400">
+              Object Alias &amp; Memory Identity Panel (Same Object, Two Name Tags)
+            </span>
+            <span id="alias-status-tag" class="text-[11px] font-mono text-slate-400">
+              Tracking heap references
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 font-mono text-xs">
+            <!-- Stand / caller Identity Card -->
+            <div id="stand-alias-card" class="rounded-xl bg-slate-950 border border-slate-800 p-3 transition-all duration-300">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-slate-400 text-[11px]">Heap Object: <strong class="text-emerald-300">Stand</strong></span>
+                <span class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
+                  0x104A
+                </span>
+              </div>
+              <div id="stand-alias-badges" class="flex flex-wrap items-center gap-2 min-h-[32px]">
+                <!-- Populated dynamically -->
+              </div>
+              <p id="stand-alias-note" class="text-[11px] text-slate-400 mt-2">
+                Not instantiated yet (created on fruit.py line 14).
+              </p>
+            </div>
+
+            <!-- fruit / self Identity Card -->
+            <div id="item-alias-card" class="rounded-xl bg-slate-950 border border-slate-800 p-3 transition-all duration-300">
+              <div class="flex items-center justify-between mb-2">
+                <span class="text-slate-400 text-[11px]">Active Target: <strong class="text-sky-300">Item</strong></span>
+                <span id="item-alias-addr" class="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-amber-300 text-[11px]">
+                  None
+                </span>
+              </div>
+              <div id="item-alias-badges" class="flex flex-wrap items-center gap-2 min-h-[32px]">
+                <!-- Populated dynamically -->
+              </div>
+              <p id="item-alias-note" class="text-[11px] text-slate-400 mt-2">
+                Waiting for fruit = Item("apple").
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right 4 Columns: Live stdout Console Panel -->
+      <div class="lg:col-span-4 bg-slate-950 border-2 border-emerald-500/35 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+        <div class="px-4 py-2.5 bg-emerald-500/10 border-b border-emerald-500/30 flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span class="font-mono text-xs font-bold text-emerald-300">stdout • Terminal Output</span>
+          </div>
+          <span id="stdout-count" class="text-[11px] font-mono text-emerald-400/80">
+            0 lines
+          </span>
+        </div>
+
+        <div class="p-3.5 bg-[#050811] flex-1 flex flex-col justify-between font-mono text-xs">
+          <div>
+            <div class="text-slate-500 mb-2 select-none">$ python3 fruit.py</div>
+            <div id="stdout-lines" class="flex flex-col gap-1.5">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 border-t border-slate-800/80 text-[11px] text-slate-400 leading-relaxed">
+            <span class="text-emerald-300 font-semibold">How stdout works:</span>
+            <code class="text-sky-300">item.py</code> loops through the nodes, while
+            <code class="text-emerald-300">Stand.withItem()</code> in <code class="text-emerald-300">fruit.py</code> executes each <code class="text-amber-300">print()</code>.
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // Left Pane: item.py (Doubly-Linked List Library)
+    const ITEM_PY_LINES = [
+      "class Item:",
+      "    def __init__(self, object=None):",
+      "        self._object = object",
+      "        self._next = None",
+      "        self._prev = None",
+      "",
+      "    def first(self):",
+      "        iter = self",
+      "        while iter._prev != None:",
+      "            iter = iter._prev",
+      "        return iter",
+      "",
+      "    def last(self):",
+      "        iter = self",
+      "        while iter._next != None:",
+      "            iter = iter._next",
+      "        return iter",
+      "",
+      "    def append(self, value):",
+      "        if self._object == None:",
+      "            self._object = value",
+      "            return self",
+      "        last = self.last()",
+      "        newItem = Item(value)",
+      "        newItem._prev = last",
+      "        last._next = newItem",
+      "        return newItem",
+      "",
+      "    def prepend(self, value):",
+      "        if self._object == None:",
+      "            self._object = value",
+      "            return self",
+      "        first = self.first()",
+      "        newItem = Item(value)",
+      "        newItem._next = first",
+      "        first._prev = newItem",
+      "        return newItem",
+      "",
+      "    def insertBefore(self, value):",
+      "        if self._object == None:",
+      "            self._object = value",
+      "            return self",
+      "        newItem = Item(value)",
+      "        if self._prev != None:",
+      "            newItem._next = self",
+      "            newItem._prev = self._prev",
+      "            self._prev._next = newItem",
+      "            self._prev = newItem",
+      "        else:",
+      "            newItem._next = self",
+      "            self._prev = newItem",
+      "        return newItem",
+      "",
+      "    def forEach(self, caller):",
+      "        iter = self.first()",
+      "        while True:",
+      "            caller.withItem(iter._object)",
+      "            if iter._next == None:",
+      "                break",
+      "            iter = iter._next"
+    ];
+
+    // Right Pane: fruit.py (Exact Client Script)
+    const FRUIT_PY_LINES = [
+      "from item import Item",
+      "",
+      "class Stand:",
+      "    def withItem(self, value):",
+      '        print("with: " + value )',
+      "",
+      'fruit = Item("apple")',
+      'fruit.append("banana")',
+      'fruit.append("peach")',
+      "fruit = fruit.last()",
+      'fruit.insertBefore("mango")',
+      'fruit.prepend("acai")',
+      "",
+      "stand = Stand()",
+      "fruit.forEach(stand)"
+    ];
+
+    const FRUIT_ICONS = {
+      acai: "🫐",
+      apple: "🍎",
+      banana: "🍌",
+      mango: "🥭",
+      peach: "🍑"
+    };
+
+    function highlightPython(line) {
+      let escaped = line
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      escaped = escaped.replace(/("[^"]*"|'[^']*')/g, '<span class="text-emerald-300">$1</span>');
+      escaped = escaped.replace(/\b(from|import|class|def|if|else|while|break|return|True|None)\b/g, '<span class="text-sky-400 font-semibold">$1</span>');
+      escaped = escaped.replace(/\b(self|iter|caller)\b/g, '<span class="text-amber-300">$1</span>');
+      escaped = escaped.replace(/\b(Item|Stand|print)\b/g, '<span class="text-purple-300 font-semibold">$1</span>');
+      return escaped;
+    }
+
+    // Complete 15-Step Cross-File Execution Trace
+    const STEPS = [
+      {
+        title: "Import Item & Define Stand Class",
+        directionPill: "fruit.py L1–L5 (Setup)",
+        desc: "fruit.py imports the Item class blueprint from item.py (line 1) and defines class Stand with its withItem(self, value) callback method (lines 3–5).",
+        activeFile: "fruit",
+        fruitActive: [1, 3, 4, 5],
+        fruitWaiting: [],
+        itemActive: [1],
+        itemWaiting: [],
+        bridge: null,
+        nodes: [],
+        fruitPtr: null,
+        selfPtr: null,
+        iterPtr: null,
+        standCreated: false,
+        standAliasActive: false,
+        itemAliasAddr: "None",
+        itemAliasNote: "No Item nodes allocated in heap yet.",
+        stdout: []
+      },
+      {
+        title: 'fruit = Item("apple") — Cross-File Constructor Call',
+        directionPill: 'fruit.py → item.py (__init__)',
+        desc: 'fruit.py line 7 calls Item("apple"), jumping into Item.__init__ in item.py (lines 2–5). A new node (0x2010) is created with _object = "apple", and fruit points to it.',
+        activeFile: "item",
+        fruitActive: [],
+        fruitWaiting: [7],
+        itemActive: [2, 3, 4, 5],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "fruit",
+          fromLine: 7,
+          toFile: "item",
+          toLine: 2,
+          label: '← fruit = Item("apple")',
+          color: "sky"
+        },
+        nodes: [
+          { id: "apple", addr: "0x2010", val: "apple", prev: "None", next: "None", isNew: true }
+        ],
+        fruitPtr: "apple",
+        selfPtr: "apple",
+        iterPtr: null,
+        standCreated: false,
+        standAliasActive: false,
+        itemAliasAddr: '0x2010 ("apple")',
+        itemAliasNote: 'fruit (fruit.py) and self (item.py) both point to 0x2010 ("apple").',
+        stdout: []
+      },
+      {
+        title: 'fruit.append("banana") — Append Second Node',
+        directionPill: 'fruit.py → item.py (append)',
+        desc: 'fruit.py line 8 calls fruit.append("banana"). Inside item.py (lines 19–27), self is "apple" (0x2010). It creates "banana" (0x2020) and links apple ⇄ banana. Notice fruit stays on "apple"!',
+        activeFile: "item",
+        fruitActive: [],
+        fruitWaiting: [8],
+        itemActive: [19, 23, 24, 25, 26, 27],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "fruit",
+          fromLine: 8,
+          toFile: "item",
+          toLine: 19,
+          label: '← fruit.append("banana")',
+          color: "sky"
+        },
+        nodes: [
+          { id: "apple", addr: "0x2010", val: "apple", prev: "None", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "None", isNew: true, linkHighlight: true }
+        ],
+        fruitPtr: "apple",
+        selfPtr: "apple",
+        iterPtr: null,
+        standCreated: false,
+        standAliasActive: false,
+        itemAliasAddr: '0x2010 ("apple")',
+        itemAliasNote: 'fruit was not reassigned, so fruit & self remain on 0x2010 ("apple").',
+        stdout: []
+      },
+      {
+        title: 'fruit.append("peach") — Append Third Node to Tail',
+        directionPill: 'fruit.py → item.py (append)',
+        desc: 'fruit.py line 9 calls fruit.append("peach"). In item.py, self.last() walks from "apple" to "banana", creates "peach" (0x2030), and wires banana ⇄ peach.',
+        activeFile: "item",
+        fruitActive: [],
+        fruitWaiting: [9],
+        itemActive: [19, 23, 24, 25, 26, 27],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "fruit",
+          fromLine: 9,
+          toFile: "item",
+          toLine: 19,
+          label: '← fruit.append("peach")',
+          color: "sky"
+        },
+        nodes: [
+          { id: "apple", addr: "0x2010", val: "apple", prev: "None", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "banana", next: "None", isNew: true, linkHighlight: true }
+        ],
+        fruitPtr: "apple",
+        selfPtr: "apple",
+        iterPtr: null,
+        standCreated: false,
+        standAliasActive: false,
+        itemAliasAddr: '0x2010 ("apple")',
+        itemAliasNote: 'List is now [apple] ⇄ [banana] ⇄ [peach]. fruit still points to "apple".',
+        stdout: []
+      },
+      {
+        title: 'fruit = fruit.last() — Move fruit Reference to Tail ("peach")',
+        directionPill: 'fruit.py → item.py (last)',
+        desc: 'fruit.py line 10 calls fruit.last() and assigns the returned node back to fruit. item.py (lines 13–17) walks _next to "peach" (0x2030), moving the fruit pointer to "peach"!',
+        activeFile: "item",
+        fruitActive: [],
+        fruitWaiting: [10],
+        itemActive: [13, 14, 15, 16, 17],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "fruit",
+          fromLine: 10,
+          toFile: "item",
+          toLine: 13,
+          label: '← fruit = fruit.last()',
+          color: "sky"
+        },
+        nodes: [
+          { id: "apple", addr: "0x2010", val: "apple", prev: "None", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "banana", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: null,
+        standCreated: false,
+        standAliasActive: false,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'fruit pointer moved! fruit (fruit.py) now points to 0x2030 ("peach").',
+        stdout: []
+      },
+      {
+        title: 'fruit.insertBefore("mango") — Splice "mango" Before "peach"',
+        directionPill: 'fruit.py → item.py (insertBefore)',
+        desc: 'Because fruit is now "peach" (0x2030), calling fruit.insertBefore("mango") on line 11 splices "mango" (0x2040) right before "peach"—between "banana" and "peach"!',
+        activeFile: "item",
+        fruitActive: [],
+        fruitWaiting: [11],
+        itemActive: [39, 43, 44, 45, 46, 47, 48, 52],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "fruit",
+          fromLine: 11,
+          toFile: "item",
+          toLine: 39,
+          label: '← fruit.insertBefore("mango")',
+          color: "sky"
+        },
+        nodes: [
+          { id: "apple", addr: "0x2010", val: "apple", prev: "None", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach", isNew: true, linkHighlight: true },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: null,
+        standCreated: false,
+        standAliasActive: false,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'Inserted "mango" before self ("peach"): [apple] ⇄ [banana] ⇄ [mango] ⇄ [peach].',
+        stdout: []
+      },
+      {
+        title: 'fruit.prepend("acai") — Walk to Head & Prepend "acai"',
+        directionPill: 'fruit.py → item.py (prepend)',
+        desc: 'fruit.py line 12 calls fruit.prepend("acai"). Even though fruit/self is at the tail ("peach"), item.py line 33 calls self.first() to find "apple" and attaches "acai" (0x2050) at the very front!',
+        activeFile: "item",
+        fruitActive: [],
+        fruitWaiting: [12],
+        itemActive: [29, 33, 34, 35, 36, 37],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "fruit",
+          fromLine: 12,
+          toFile: "item",
+          toLine: 29,
+          label: '← fruit.prepend("acai")',
+          color: "sky"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple", isNew: true, linkHighlight: true },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: null,
+        standCreated: false,
+        standAliasActive: false,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'Full 5-fruit chain ready: [acai] ⇄ [apple] ⇄ [banana] ⇄ [mango] ⇄ [peach].',
+        stdout: []
+      },
+      {
+        title: "stand = Stand() — Instantiate Visitor Object in fruit.py",
+        directionPill: "fruit.py L14 (Local Object)",
+        desc: "fruit.py line 14 creates a new Stand instance at memory address 0x104A and binds the variable name stand to it. This object has the withItem(self, value) method ready.",
+        activeFile: "fruit",
+        fruitActive: [14],
+        fruitWaiting: [],
+        itemActive: [],
+        itemWaiting: [],
+        bridge: null,
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple" },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: null,
+        iterPtr: null,
+        standCreated: true,
+        standAliasActive: false,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'fruit points to 0x2030 ("peach"); stand is ready at 0x104A.',
+        stdout: []
+      },
+      {
+        title: "fruit.forEach(stand) → stand Becomes caller & iter Jumps to first()",
+        directionPill: "fruit.py → item.py (forEach)",
+        desc: 'fruit.py line 15 calls fruit.forEach(stand)! Inside item.py (line 54), stand (0x104A) arrives as the parameter caller ("stand is caller!"). Line 55 runs iter = self.first(), rewinding iter from "peach" to "acai".',
+        activeFile: "item",
+        fruitActive: [],
+        fruitWaiting: [15],
+        itemActive: [54, 55],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "fruit",
+          fromLine: 15,
+          toFile: "item",
+          toLine: 54,
+          label: "← fruit.forEach(stand)",
+          color: "sky"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple" },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: "acai",
+        standCreated: true,
+        standAliasActive: true,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'fruit (fruit.py) === self (item.py) at 0x2030; iter starts at head "acai" (0x2050).',
+        stdout: []
+      },
+      {
+        title: 'Pass 1: caller.withItem("acai") → Calls Back into fruit.py!',
+        directionPill: 'item.py → fruit.py (withItem)',
+        desc: 'In item.py line 57, caller.withItem(iter._object) calls Stand.withItem in fruit.py (lines 4–5) with value = "acai", printing "with: acai" to stdout!',
+        activeFile: "callback",
+        fruitActive: [4, 5],
+        fruitWaiting: [15],
+        itemActive: [],
+        itemWaiting: [56, 57],
+        bridge: {
+          fromFile: "item",
+          fromLine: 57,
+          toFile: "fruit",
+          toLine: 4,
+          label: 'caller.withItem("acai") →',
+          color: "emerald"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple" },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: "acai",
+        standCreated: true,
+        standAliasActive: true,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'iter is at "acai" (0x2050); caller (0x104A) executes Stand.withItem("acai").',
+        stdout: ["with: acai"]
+      },
+      {
+        title: 'Pass 2: iter Advances to "apple" → caller.withItem("apple")',
+        directionPill: 'item.py → fruit.py (withItem)',
+        desc: 'item.py checks iter._next == None (False), advances iter = iter._next to "apple" (0x2010), and invokes caller.withItem("apple") in fruit.py, printing "with: apple".',
+        activeFile: "callback",
+        fruitActive: [4, 5],
+        fruitWaiting: [15],
+        itemActive: [],
+        itemWaiting: [57, 60],
+        bridge: {
+          fromFile: "item",
+          fromLine: 57,
+          toFile: "fruit",
+          toLine: 4,
+          label: 'caller.withItem("apple") →',
+          color: "emerald"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple", iterEdge: true },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: "apple",
+        standCreated: true,
+        standAliasActive: true,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'iter stepped to "apple" (0x2010); Stand.withItem("apple") prints to stdout.',
+        stdout: ["with: acai", "with: apple"]
+      },
+      {
+        title: 'Pass 3: iter Advances to "banana" → caller.withItem("banana")',
+        directionPill: 'item.py → fruit.py (withItem)',
+        desc: 'iter = iter._next moves iter to "banana" (0x2020). Line 57 calls caller.withItem("banana") back in fruit.py, printing "with: banana".',
+        activeFile: "callback",
+        fruitActive: [4, 5],
+        fruitWaiting: [15],
+        itemActive: [],
+        itemWaiting: [57, 60],
+        bridge: {
+          fromFile: "item",
+          fromLine: 57,
+          toFile: "fruit",
+          toLine: 4,
+          label: 'caller.withItem("banana") →',
+          color: "emerald"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple" },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana", iterEdge: true },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: "banana",
+        standCreated: true,
+        standAliasActive: true,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'iter stepped to "banana" (0x2020); Stand.withItem("banana") prints to stdout.',
+        stdout: ["with: acai", "with: apple", "with: banana"]
+      },
+      {
+        title: 'Pass 4: iter Advances to "mango" → caller.withItem("mango")',
+        directionPill: 'item.py → fruit.py (withItem)',
+        desc: 'iter = iter._next moves iter to "mango" (0x2040). Line 57 calls caller.withItem("mango") in fruit.py, printing "with: mango".',
+        activeFile: "callback",
+        fruitActive: [4, 5],
+        fruitWaiting: [15],
+        itemActive: [],
+        itemWaiting: [57, 60],
+        bridge: {
+          fromFile: "item",
+          fromLine: 57,
+          toFile: "fruit",
+          toLine: 4,
+          label: 'caller.withItem("mango") →',
+          color: "emerald"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple" },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango", iterEdge: true },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: "mango",
+        standCreated: true,
+        standAliasActive: true,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'iter stepped to "mango" (0x2040); Stand.withItem("mango") prints to stdout.',
+        stdout: ["with: acai", "with: apple", "with: banana", "with: mango"]
+      },
+      {
+        title: 'Pass 5: iter Advances to "peach" → caller.withItem("peach")',
+        directionPill: 'item.py → fruit.py (withItem)',
+        desc: 'iter = iter._next moves iter to the final node "peach" (0x2030)—joining fruit and self! Line 57 calls caller.withItem("peach") in fruit.py, printing "with: peach".',
+        activeFile: "callback",
+        fruitActive: [4, 5],
+        fruitWaiting: [15],
+        itemActive: [],
+        itemWaiting: [57, 60],
+        bridge: {
+          fromFile: "item",
+          fromLine: 57,
+          toFile: "fruit",
+          toLine: 4,
+          label: 'caller.withItem("peach") →',
+          color: "emerald"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple" },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach", iterEdge: true },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: "peach",
+        iterPtr: "peach",
+        standCreated: true,
+        standAliasActive: true,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'fruit, self, and iter all meet on 0x2030 ("peach") for the final callback!',
+        stdout: ["with: acai", "with: apple", "with: banana", "with: mango", "with: peach"]
+      },
+      {
+        title: "iter._next == None → break & Return to fruit.py (Complete!)",
+        directionPill: "item.py → fruit.py (Done)",
+        desc: 'Back in item.py line 58, iter._next == None is True at "peach"! Line 59 executes break, exiting while True and returning control to fruit.py line 15 with all 5 fruits printed.',
+        activeFile: "fruit",
+        fruitActive: [15],
+        fruitWaiting: [],
+        itemActive: [58, 59],
+        itemWaiting: [],
+        bridge: {
+          fromFile: "item",
+          fromLine: 59,
+          toFile: "fruit",
+          toLine: 15,
+          label: "break → return to fruit.py",
+          color: "emerald"
+        },
+        nodes: [
+          { id: "acai", addr: "0x2050", val: "acai", prev: "None", next: "apple" },
+          { id: "apple", addr: "0x2010", val: "apple", prev: "acai", next: "banana" },
+          { id: "banana", addr: "0x2020", val: "banana", prev: "apple", next: "mango" },
+          { id: "mango", addr: "0x2040", val: "mango", prev: "banana", next: "peach" },
+          { id: "peach", addr: "0x2030", val: "peach", prev: "mango", next: "None" }
+        ],
+        fruitPtr: "peach",
+        selfPtr: null,
+        iterPtr: "peach",
+        standCreated: true,
+        standAliasActive: false,
+        itemAliasAddr: '0x2030 ("peach")',
+        itemAliasNote: 'Execution finished cleanly. fruit still points to 0x2030 ("peach").',
+        stdout: ["with: acai", "with: apple", "with: banana", "with: mango", "with: peach"]
+      }
+    ];
+
+    let currentStep = 0;
+    let isPlaying = true;
+    let playInterval = null;
+    let playSpeed = 2400;
+    let prevStdoutLength = 0;
+
+    function renderCodePanes() {
+      const itemContainer = document.getElementById("item-code-container");
+      itemContainer.innerHTML = ITEM_PY_LINES.map((line, i) => {
+        const lineNum = i + 1;
+        const formatted = line === "" ? "&nbsp;" : highlightPython(line);
+        return `
+          <div id="item-line-${lineNum}" class="code-row px-3 py-0.5 flex items-baseline gap-3">
+            <span class="w-6 text-right text-slate-600 select-none text-[11px] shrink-0">${lineNum}</span>
+            <pre class="text-slate-200 whitespace-pre">${formatted}</pre>
+          </div>
+        `;
+      }).join("");
+
+      const fruitContainer = document.getElementById("fruit-code-container");
+      fruitContainer.innerHTML = FRUIT_PY_LINES.map((line, i) => {
+        const lineNum = i + 1;
+        const formatted = line === "" ? "&nbsp;" : highlightPython(line);
+        return `
+          <div id="fruit-line-${lineNum}" class="code-row px-3 py-0.5 flex items-baseline gap-3">
+            <span class="w-6 text-right text-slate-600 select-none text-[11px] shrink-0">${lineNum}</span>
+            <pre class="text-slate-200 whitespace-pre">${formatted}</pre>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderStep(stepIdx) {
+      const step = STEPS[stepIdx];
+
+      // 1. Update Header Badge & Buttons
+      document.getElementById("step-badge").textContent = `Step ${stepIdx + 1} of ${STEPS.length}`;
+      document.getElementById("btn-prev").disabled = stepIdx === 0;
+      document.getElementById("btn-next").disabled = stepIdx === STEPS.length - 1;
+
+      // 2. Render Step Scrubber Pills
+      const scrubber = document.getElementById("step-scrubber");
+      scrubber.innerHTML = STEPS.map((s, idx) => {
+        const isCurrent = idx === stepIdx;
+        const isPast = idx < stepIdx;
+        const cls = isCurrent
+          ? "bg-amber-500 text-slate-950 font-bold border-amber-300 shadow"
+          : isPast
+            ? "bg-slate-800/90 text-amber-300/90 border-amber-500/30 hover:border-amber-400"
+            : "bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-600";
+        return `
+          <button onclick="jumpToStep(${idx})" class="px-2 py-0.5 rounded-full text-[10.5px] font-mono border transition shrink-0 ${cls}">
+            ${idx + 1}
+          </button>
+        `;
+      }).join("");
+
+      // 3. Update Plain-English Narration Banner
+      document.getElementById("narration-step-num").textContent = stepIdx + 1;
+      document.getElementById("narration-title").textContent = step.title;
+      document.getElementById("narration-desc").textContent = step.desc;
+
+      const dirPill = document.getElementById("narration-direction-pill");
+      dirPill.textContent = step.directionPill;
+      if (step.activeFile === "callback") {
+        dirPill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      } else if (step.activeFile === "item") {
+        dirPill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-sky-500/20 text-sky-300 border border-sky-500/40";
+      } else {
+        dirPill.className = "px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      }
+
+      // 4. Update File Status Badges
+      const itemBadge = document.getElementById("item-status-badge");
+      const fruitBadge = document.getElementById("fruit-status-badge");
+
+      if (step.activeFile === "item") {
+        itemBadge.textContent = "EXECUTING";
+        itemBadge.className = "text-[10.5px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40";
+        fruitBadge.textContent = step.fruitWaiting.length ? "WAITING ON CALL" : "STANDBY";
+        fruitBadge.className = "text-[10.5px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30";
+      } else if (step.activeFile === "callback") {
+        itemBadge.textContent = "LOOP PAUSED (L57)";
+        itemBadge.className = "text-[10.5px] font-mono px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-500/30";
+        fruitBadge.textContent = "CALLBACK: withItem()";
+        fruitBadge.className = "text-[10.5px] font-mono px-2 py-0.5 rounded bg-emerald-500/25 text-emerald-300 border border-emerald-400/50";
+      } else {
+        itemBadge.textContent = "LIBRARY READY";
+        itemBadge.className = "text-[10.5px] font-mono px-2 py-0.5 rounded bg-slate-800 text-slate-400";
+        fruitBadge.textContent = "EXECUTING";
+        fruitBadge.className = "text-[10.5px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      }
+
+      // 5. Highlight Active & Waiting Lines in item.py
+      for (let i = 1; i <= ITEM_PY_LINES.length; i++) {
+        const el = document.getElementById(`item-line-${i}`);
+        el.classList.remove("code-row-active", "code-row-callback", "code-row-waiting");
+        if (step.itemActive.includes(i)) {
+          el.classList.add("code-row-active");
+        } else if (step.itemWaiting.includes(i)) {
+          el.classList.add("code-row-waiting");
+        }
+      }
+
+      // Auto-scroll item.py smoothly to active/waiting line
+      const itemFocusLine = step.itemActive[0] || step.itemWaiting[0];
+      if (itemFocusLine) {
+        const targetEl = document.getElementById(`item-line-${itemFocusLine}`);
+        const scrollBox = document.getElementById("item-code-container");
+        if (targetEl && scrollBox) {
+          const offsetTop = targetEl.offsetTop - scrollBox.offsetTop;
+          const centerScroll = offsetTop - scrollBox.clientHeight / 2 + targetEl.clientHeight / 2;
+          scrollBox.scrollTo({ top: Math.max(0, centerScroll), behavior: "smooth" });
+        }
+      }
+
+      // 6. Highlight Active & Waiting Lines in fruit.py
+      for (let i = 1; i <= FRUIT_PY_LINES.length; i++) {
+        const el = document.getElementById(`fruit-line-${i}`);
+        el.classList.remove("code-row-active", "code-row-callback", "code-row-waiting");
+        if (step.fruitActive.includes(i)) {
+          el.classList.add(step.activeFile === "callback" ? "code-row-callback" : "code-row-active");
+        } else if (step.fruitWaiting.includes(i)) {
+          el.classList.add("code-row-waiting");
+        }
+      }
+
+      // 7. Render Cross-File SVG Bridge Arrow
+      setTimeout(() => updateCrossFileBridge(), 60);
+      setTimeout(() => updateCrossFileBridge(), 320);
+
+      // 8. Render Doubly-Linked List Stage
+      renderDllStage(step);
+
+      // 9. Render Object Alias Identity Panel
+      renderAliasPanel(step);
+
+      // 10. Render stdout Console
+      renderStdout(step);
+    }
+
+    function updateCrossFileBridge() {
+      const step = STEPS[currentStep];
+      const svgGroup = document.getElementById("bridge-svg-group");
+      const pillContainer = document.getElementById("bridge-pill-container");
+      const pill = document.getElementById("bridge-pill");
+      const mobileBanner = document.getElementById("mobile-bridge-banner");
+      const mobilePill = document.getElementById("mobile-bridge-pill");
+
+      if (!step.bridge) {
+        svgGroup.innerHTML = "";
+        pillContainer.style.opacity = "0";
+        mobileBanner.style.opacity = "0.45";
+        mobilePill.textContent = "Executing inside fruit.py";
+        mobilePill.className = "px-3.5 py-1 rounded-full font-mono text-xs bg-slate-900 border border-slate-700 text-slate-400";
+        return;
+      }
+
+      const wrapper = document.getElementById("ide-bridge-wrapper");
+      const fromEl = document.getElementById(`${step.bridge.fromFile}-line-${step.bridge.fromLine}`);
+      const toEl = document.getElementById(`${step.bridge.toFile}-line-${step.bridge.toLine}`);
+
+      mobileBanner.style.opacity = "1";
+      mobilePill.textContent = step.bridge.label;
+      if (step.bridge.color === "emerald") {
+        mobilePill.className = "px-3.5 py-1.5 rounded-full font-mono text-xs font-bold bg-emerald-950/90 border border-emerald-400 text-emerald-300 shadow-lg";
+      } else {
+        mobilePill.className = "px-3.5 py-1.5 rounded-full font-mono text-xs font-bold bg-sky-950/90 border border-sky-400 text-sky-300 shadow-lg";
+      }
+
+      if (!wrapper || !fromEl || !toEl) return;
+
+      const wrapRect = wrapper.getBoundingClientRect();
+      const fromRect = fromEl.getBoundingClientRect();
+      const toRect = toEl.getBoundingClientRect();
+
+      if (wrapRect.width === 0) return;
+
+      let x1, y1, x2, y2;
+      if (step.bridge.fromFile === "fruit") {
+        // Right pane (fruit.py) -> Left pane (item.py)
+        x1 = fromRect.left - wrapRect.left;
+        y1 = fromRect.top - wrapRect.top + fromRect.height / 2;
+        x2 = toRect.right - wrapRect.left;
+        y2 = toRect.top - wrapRect.top + toRect.height / 2;
+      } else {
+        // Left pane (item.py) -> Right pane (fruit.py)
+        x1 = fromRect.right - wrapRect.left;
+        y1 = fromRect.top - wrapRect.top + fromRect.height / 2;
+        x2 = toRect.left - wrapRect.left;
+        y2 = toRect.top - wrapRect.top + toRect.height / 2;
+      }
+
+      const midX = (x1 + x2) / 2;
+      const midY = (y1 + y2) / 2;
+      const pathD = `M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}`;
+
+      const strokeColor = step.bridge.color === "emerald" ? "#10b981" : "#38bdf8";
+      const markerEnd = step.bridge.color === "emerald" ? "url(#call-arrow-right)" : "url(#call-arrow-left)";
+
+      svgGroup.innerHTML = `
+        <path d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="5" opacity="0.22" filter="url(#bridge-glow)" />
+        <path id="active-bridge-path" d="${pathD}" fill="none" stroke="${strokeColor}" stroke-width="2.6" marker-end="${markerEnd}" class="bridge-curve" />
+        <circle cx="${x1}" cy="${y1}" r="4.5" fill="${strokeColor}" />
+        <circle r="5" fill="#fef08a" filter="url(#bridge-glow)">
+          <animateMotion dur="1.15s" repeatCount="indefinite" path="${pathD}" />
+        </circle>
+      `;
+
+      pillContainer.style.opacity = "1";
+      pillContainer.style.top = `${Math.max(12, midY - 15)}px`;
+      pill.textContent = step.bridge.label;
+      if (step.bridge.color === "emerald") {
+        pill.className = "px-3 py-1 rounded-full font-mono text-[11px] font-bold shadow-xl border backdrop-blur-md whitespace-nowrap bg-slate-950/95 border-emerald-400 text-emerald-300";
+      } else {
+        pill.className = "px-3 py-1 rounded-full font-mono text-[11px] font-bold shadow-xl border backdrop-blur-md whitespace-nowrap bg-slate-950/95 border-sky-400 text-sky-300";
+      }
+    }
+
+    function renderDllStage(step) {
+      const stage = document.getElementById("dll-stage");
+
+      if (!step.nodes || step.nodes.length === 0) {
+        stage.innerHTML = `
+          <div class="text-center text-xs font-mono text-slate-500 py-6">
+            Heap memory is empty — waiting for <span class="text-amber-300">fruit = Item("apple")</span> on line 7...
+          </div>
+        `;
+        return;
+      }
+
+      stage.innerHTML = step.nodes.map((node, idx) => {
+        const isFruit = step.fruitPtr === node.id;
+        const isSelf = step.selfPtr === node.id;
+        const isIter = step.iterPtr === node.id;
+
+        let borderCls = "border-slate-700 bg-slate-900";
+        if (isIter) {
+          borderCls = "border-purple-400 bg-slate-900 shadow-lg shadow-purple-500/25";
+        } else if (isFruit) {
+          borderCls = "border-amber-400 bg-slate-900 shadow-lg shadow-amber-500/20";
+        } else if (node.isNew) {
+          borderCls = "border-emerald-400 bg-slate-900 shadow-lg shadow-emerald-500/20";
+        }
+
+        const spawnCls = node.isNew ? "node-enter" : "";
+        const icon = FRUIT_ICONS[node.val] || "📦";
+
+        const connectorHtml = idx < step.nodes.length - 1 ? `
+          <div class="flex flex-col items-center justify-center px-0.5 select-none">
+            <span class="text-[9px] font-mono ${node.iterEdge ? 'text-yellow-300 font-bold' : 'text-sky-400'}">_next →</span>
+            <span class="text-sm font-bold ${node.iterEdge ? 'text-yellow-300 scale-125 transition-transform' : 'text-slate-500'}">⇄</span>
+            <span class="text-[9px] font-mono text-indigo-400">← _prev</span>
+          </div>
+        ` : "";
+
+        return `
+          <div class="relative pt-6 pb-1 ${spawnCls}">
+            <!-- Top Floating Pointer Badges -->
+            <div class="absolute top-0 left-0 right-0 flex items-center justify-center gap-1 flex-wrap">
+              ${isFruit ? `
+                <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-950 shadow">
+                  fruit
+                </span>` : ""}
+              ${isSelf ? `
+                <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-sky-400 text-slate-950 shadow">
+                  self
+                </span>` : ""}
+              ${isIter ? `
+                <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-500 text-white shadow">
+                  iter
+                </span>` : ""}
+            </div>
+
+            <!-- Item Node Card -->
+            <div class="heap-node-card w-[116px] sm:w-[126px] rounded-xl border-2 ${borderCls} p-2">
+              <div class="flex items-center justify-between text-[9px] font-mono text-slate-500 mb-1">
+                <span>Item</span>
+                <span>${node.addr}</span>
+              </div>
+
+              <!-- _object payload -->
+              <div class="text-center py-1 mb-1.5 rounded-lg bg-slate-950/90 border border-slate-800">
+                <div class="text-sm leading-none mb-0.5">${icon}</div>
+                <div class="font-mono text-xs font-bold text-white">"${node.val}"</div>
+              </div>
+
+              <!-- _prev & _next slots -->
+              <div class="grid grid-cols-2 gap-1 text-[9.5px] font-mono text-center">
+                <div class="bg-slate-950/80 rounded px-1 py-0.5 border border-slate-800/90">
+                  <div class="text-[8px] text-slate-500">_prev</div>
+                  <div class="${node.prev === 'None' ? 'text-rose-400' : 'text-indigo-300'} truncate">${node.prev}</div>
+                </div>
+                <div class="bg-slate-950/80 rounded px-1 py-0.5 border border-slate-800/90">
+                  <div class="text-[8px] text-slate-500">_next</div>
+                  <div class="${node.next === 'None' ? 'text-rose-400' : 'text-sky-300'} truncate">${node.next}</div>
+                </div>
+              </div>
+            </div>
+          </div>
+          ${connectorHtml}
+        `;
+      }).join("");
+    }
+
+    function renderAliasPanel(step) {
+      const standCard = document.getElementById("stand-alias-card");
+      const standBadges = document.getElementById("stand-alias-badges");
+      const standNote = document.getElementById("stand-alias-note");
+      const aliasStatusTag = document.getElementById("alias-status-tag");
+
+      if (!step.standCreated) {
+        standCard.className = "rounded-xl bg-slate-950 border border-slate-800 p-3 opacity-60 transition-all duration-300";
+        standBadges.innerHTML = `<span class="text-slate-500 text-[11px]">Unallocated</span>`;
+        standNote.textContent = "Created on fruit.py line 14: stand = Stand()";
+        aliasStatusTag.textContent = "Tracking heap references";
+        aliasStatusTag.className = "text-[11px] font-mono text-slate-400";
+      } else if (step.standAliasActive) {
+        standCard.className = "rounded-xl bg-slate-950 border-2 border-emerald-400 p-3 alias-glow transition-all duration-300";
+        standBadges.innerHTML = `
+          <span class="badge-pop px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-400 text-slate-950">
+            stand (fruit.py)
+          </span>
+          <span class="text-amber-300 font-bold">===</span>
+          <span class="badge-pop px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-400 text-slate-950">
+            caller (item.py)
+          </span>
+        `;
+        standNote.innerHTML = `<span class="text-emerald-300 font-semibold">Same 0x104A Stand object!</span> stand was passed into caller.`;
+        aliasStatusTag.textContent = "ALIAS ACTIVE: stand IS caller (0x104A)";
+        aliasStatusTag.className = "text-[11px] font-mono font-bold text-emerald-300";
+      } else {
+        standCard.className = "rounded-xl bg-slate-950 border border-emerald-500/40 p-3 transition-all duration-300";
+        standBadges.innerHTML = `
+          <span class="badge-pop px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-emerald-400 text-slate-950">
+            stand (fruit.py)
+          </span>
+        `;
+        standNote.textContent = "Stand instance ready at 0x104A with withItem(self, value).";
+        aliasStatusTag.textContent = "Stand allocated at 0x104A";
+        aliasStatusTag.className = "text-[11px] font-mono text-emerald-400";
+      }
+
+      // Item alias card (fruit === self)
+      const itemCard = document.getElementById("item-alias-card");
+      const itemAddr = document.getElementById("item-alias-addr");
+      const itemBadges = document.getElementById("item-alias-badges");
+      const itemNote = document.getElementById("item-alias-note");
+
+      itemAddr.textContent = step.itemAliasAddr;
+      itemNote.textContent = step.itemAliasNote;
+
+      if (!step.fruitPtr) {
+        itemCard.className = "rounded-xl bg-slate-950 border border-slate-800 p-3 opacity-60 transition-all duration-300";
+        itemBadges.innerHTML = `<span class="text-slate-500 text-[11px]">Unallocated</span>`;
+      } else if (step.selfPtr) {
+        itemCard.className = "rounded-xl bg-slate-950 border border-sky-400/70 p-3 transition-all duration-300";
+        itemBadges.innerHTML = `
+          <span class="badge-pop px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500 text-slate-950">
+            fruit (fruit.py)
+          </span>
+          <span class="text-sky-300 font-bold">===</span>
+          <span class="badge-pop px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-sky-400 text-slate-950">
+            self (item.py)
+          </span>
+        `;
+      } else {
+        itemCard.className = "rounded-xl bg-slate-950 border border-amber-500/40 p-3 transition-all duration-300";
+        itemBadges.innerHTML = `
+          <span class="badge-pop px-2.5 py-1 rounded-full text-[11px] font-mono font-bold bg-amber-500 text-slate-950">
+            fruit (fruit.py)
+          </span>
+        `;
+      }
+    }
+
+    function renderStdout(step) {
+      const container = document.getElementById("stdout-lines");
+      const countBadge = document.getElementById("stdout-count");
+      const lines = step.stdout || [];
+
+      countBadge.textContent = `${lines.length} line${lines.length === 1 ? "" : "s"}`;
+
+      if (lines.length === 0) {
+        container.innerHTML = `
+          <div class="text-slate-600 italic py-2">
+            (no output yet — waiting for Stand.withItem...)
+          </div>
+        `;
+        prevStdoutLength = 0;
+        return;
+      }
+
+      container.innerHTML = lines.map((txt, idx) => {
+        const isNewest = idx === lines.length - 1 && lines.length > prevStdoutLength;
+        return `
+          <div class="px-2.5 py-1 rounded-md border border-emerald-500/20 text-emerald-300 font-semibold flex items-center justify-between ${isNewest ? 'stdout-line-new' : ''}">
+            <span>${txt}</span>
+            <span class="text-[10px] text-slate-500">Stand.withItem</span>
+          </div>
+        `;
+      }).join("");
+
+      prevStdoutLength = lines.length;
+    }
+
+    function nextStep() {
+      if (currentStep < STEPS.length - 1) {
+        currentStep++;
+        renderStep(currentStep);
+      } else {
+        stopAutoPlay();
+      }
+    }
+
+    function prevStep() {
+      stopAutoPlay();
+      if (currentStep > 0) {
+        currentStep--;
+        renderStep(currentStep);
+      }
+    }
+
+    function jumpToStep(idx) {
+      stopAutoPlay();
+      currentStep = idx;
+      renderStep(currentStep);
+    }
+
+    function resetVisualizer() {
+      stopAutoPlay();
+      currentStep = 0;
+      prevStdoutLength = 0;
+      renderStep(currentStep);
+    }
+
+    function togglePlay() {
+      if (isPlaying) {
+        stopAutoPlay();
+      } else {
+        if (currentStep >= STEPS.length - 1) {
+          currentStep = 0;
+          prevStdoutLength = 0;
+          renderStep(currentStep);
+        }
+        startAutoPlay();
+      }
+    }
+
+    function startAutoPlay() {
+      isPlaying = true;
+      updatePlayBtn();
+      if (playInterval) clearInterval(playInterval);
+      playInterval = setInterval(() => {
+        if (currentStep < STEPS.length - 1) {
+          currentStep++;
+          renderStep(currentStep);
+        } else {
+          stopAutoPlay();
+        }
+      }, playSpeed);
+    }
+
+    function stopAutoPlay() {
+      isPlaying = false;
+      if (playInterval) {
+        clearInterval(playInterval);
+        playInterval = null;
+      }
+      updatePlayBtn();
+    }
+
+    function changeSpeed() {
+      playSpeed = parseInt(document.getElementById("speed-select").value, 10);
+      if (isPlaying) {
+        startAutoPlay();
+      }
+    }
+
+    function updatePlayBtn() {
+      const iconPlay = document.getElementById("icon-play");
+      const iconPause = document.getElementById("icon-pause");
+      const label = document.getElementById("play-label");
+      if (isPlaying) {
+        iconPlay.classList.add("hidden");
+        iconPause.classList.remove("hidden");
+        label.textContent = "Pause";
+      } else {
+        iconPlay.classList.remove("hidden");
+        iconPause.classList.add("hidden");
+        label.textContent = "Play";
+      }
+    }
+
+    window.addEventListener("resize", () => {
+      updateCrossFileBridge();
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        stopAutoPlay();
+        nextStep();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prevStep();
+      } else if (e.key === " ") {
+        e.preventDefault();
+        togglePlay();
+      }
+    });
+
+    window.addEventListener("DOMContentLoaded", () => {
+      renderCodePanes();
+      renderStep(0);
+      startAutoPlay();
+    });
+  </script>
+</body>
+</html>

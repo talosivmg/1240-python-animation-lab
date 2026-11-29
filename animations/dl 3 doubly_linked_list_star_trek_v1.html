@@ -1,0 +1,1923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>USS Enterprise NCC-1701-D • Doubly-Linked List Tactical Visualizer</title>
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Load Orbitron, Inter & JetBrains Mono Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Orbitron:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #030712;
+      color: #f8fafc;
+      background-image:
+        radial-gradient(white, rgba(255,255,255,.15) 1px, transparent 2px),
+        radial-gradient(white, rgba(255,255,255,.1) 1px, transparent 1.5px),
+        radial-gradient(rgba(56, 189, 248, 0.14), transparent 60%);
+      background-size: 370px 370px, 210px 210px, 100% 100%;
+      background-position: 0 0, 45px 85px, center;
+    }
+
+    .font-lcars {
+      font-family: 'Orbitron', sans-serif;
+      letter-spacing: 0.04em;
+    }
+
+    code, pre, .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* LCARS Structural Curves */
+    .lcars-pill {
+      border-radius: 9999px;
+    }
+
+    .lcars-elbow-tl {
+      border-top-left-radius: 1.75rem;
+    }
+
+    /* Smooth SVG path animations */
+    .pointer-line {
+      transition: stroke 0.45s ease, stroke-width 0.45s ease, opacity 0.45s ease, d 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pointer-severed {
+      stroke: #fb7185 !important;
+      stroke-dasharray: 6 6;
+      opacity: 0.42;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    .pointer-bridged {
+      stroke: #34d399 !important;
+      stroke-width: 3.2px;
+      filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.75));
+    }
+
+    .pointer-breadcrumb {
+      stroke: #facc15 !important;
+      stroke-width: 3.5px;
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.85));
+      animation: pulseBreadcrumb 1.2s ease-in-out infinite;
+    }
+
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -24;
+      }
+    }
+
+    @keyframes pulseBreadcrumb {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Phaser Zap & Tractor Beam Animations */
+    .phaser-beam-zap {
+      stroke: #ff2a55;
+      stroke-width: 4.5px;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px #ff2a55) drop-shadow(0 0 16px #f97316);
+      animation: phaserFire 0.55s ease-out forwards;
+    }
+
+    .phaser-beam-core {
+      stroke: #fff7ed;
+      stroke-width: 1.8px;
+      stroke-linecap: round;
+      animation: phaserFire 0.55s ease-out forwards;
+    }
+
+    .phaser-weld-beam {
+      stroke: #22d3ee;
+      stroke-width: 4px;
+      stroke-linecap: round;
+      filter: drop-shadow(0 0 8px #06b6d4) drop-shadow(0 0 16px #38bdf8);
+      animation: phaserFire 0.65s ease-out forwards;
+    }
+
+    @keyframes phaserFire {
+      0% { stroke-dasharray: 0 500; opacity: 0.2; }
+      35% { stroke-dasharray: 500 0; opacity: 1; }
+      75% { opacity: 1; }
+      100% { opacity: 0.88; }
+    }
+
+    .transporter-cone {
+      fill: url(#transporter-grad);
+      animation: transporterShimmer 1.3s ease-in-out infinite alternate;
+    }
+
+    @keyframes transporterShimmer {
+      0% { opacity: 0.45; }
+      100% { opacity: 0.92; }
+    }
+
+    .spark-burst {
+      animation: sparkPulse 0.75s ease-out infinite alternate;
+    }
+
+    @keyframes sparkPulse {
+      0% { transform: scale(0.75); opacity: 0.65; }
+      100% { transform: scale(1.25); opacity: 1; }
+    }
+
+    /* Shuttle / Node Card Transitions */
+    .node-card {
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 0.4s ease,
+                  box-shadow 0.4s ease,
+                  opacity 0.5s ease;
+    }
+
+    .node-self-active {
+      border-color: #f59e0b;
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.45), 0 0 24px rgba(245, 158, 11, 0.35);
+    }
+
+    .node-iter-active {
+      border-color: #c084fc;
+      box-shadow: 0 0 0 2px rgba(192, 132, 252, 0.5), 0 0 22px rgba(192, 132, 252, 0.35);
+    }
+
+    .node-detached {
+      border-color: #64748b;
+      opacity: 0.8;
+    }
+
+    .node-return-target {
+      border-color: #34d399;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.5), 0 0 24px rgba(52, 211, 153, 0.35);
+    }
+
+    .node-beaming {
+      animation: beamMaterialize 0.85s ease-out;
+    }
+
+    @keyframes beamMaterialize {
+      0% { opacity: 0.15; filter: brightness(2.6) drop-shadow(0 0 18px #38bdf8); transform: translate(-50%, -50%) scale(0.88); }
+      50% { opacity: 0.85; filter: brightness(1.8) drop-shadow(0 0 12px #38bdf8); }
+      100% { opacity: 1; filter: brightness(1); transform: translate(-50%, -50%) scale(1); }
+    }
+
+    .slot-highlighted {
+      border-color: #facc15 !important;
+      background-color: rgba(250, 204, 21, 0.16) !important;
+      box-shadow: 0 0 0 1.5px rgba(250, 204, 21, 0.7);
+    }
+
+    .slot-zapped {
+      border-color: #ff2a55 !important;
+      background-color: rgba(255, 42, 85, 0.2) !important;
+      box-shadow: 0 0 10px rgba(255, 42, 85, 0.65);
+    }
+
+    .badge-pop {
+      animation: badgePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes badgePop {
+      0% { transform: scale(0.65) translateY(5px); opacity: 0; }
+      100% { transform: scale(1) translateY(0); opacity: 1; }
+    }
+
+    /* Full Code Strip Styling */
+    .code-line {
+      transition: background-color 0.25s ease, border-left-color 0.25s ease;
+      border-left: 3px solid transparent;
+    }
+
+    .code-line-active {
+      background-color: rgba(245, 158, 11, 0.18);
+      border-left-color: #f59e0b;
+      box-shadow: inset 0 0 18px rgba(245, 158, 11, 0.14);
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #030712; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased selection:bg-amber-500/30 selection:text-amber-200">
+
+  <!-- LCARS Starfleet Top Header & Mission Selector -->
+  <header class="border-b-2 border-amber-500/50 bg-slate-950/95 backdrop-blur sticky top-0 z-30 shadow-2xl">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col gap-3">
+      <!-- LCARS Top Bar -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center">
+            <span class="px-3 py-1 rounded-l-full bg-amber-500 text-slate-950 font-lcars font-extrabold text-xs">
+              LCARS 2090
+            </span>
+            <span class="px-2.5 py-1 rounded-r-full bg-purple-500/25 border border-purple-400/50 text-purple-200 font-mono font-semibold text-xs">
+              NCC-1701-D
+            </span>
+          </div>
+          <h1 class="text-sm sm:text-lg font-lcars font-bold text-amber-300">
+            USS ENTERPRISE • DOUBLY-LINKED LIST TACTICAL HUD
+          </h1>
+        </div>
+        <div class="flex items-center gap-2 text-[11px] font-mono text-sky-300">
+          <span id="audio-toggle-btn" onclick="toggleSound()" class="cursor-pointer px-2.5 py-1 rounded-full bg-slate-900 border border-sky-500/40 hover:bg-sky-500/20 transition select-none">
+            🔊 Tactical SFX: ON
+          </span>
+          <span class="hidden md:inline text-slate-400">Enterprise Beams • Worf Phasers</span>
+        </div>
+      </div>
+
+      <!-- Categorized Starfleet Mission Buttons Bar -->
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-2 text-xs">
+        <!-- Category 1: Spacedock & Transporter -->
+        <div class="bg-slate-900/90 border-l-4 border-amber-500 rounded-r-xl p-2 flex flex-col gap-1.5">
+          <span class="text-[10px] font-lcars uppercase tracking-wider text-amber-400 px-1">1. Spacedock &amp; Transporter</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="selectExample(0)" id="ex-btn-0" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              1. "New up" Item()
+            </button>
+            <button onclick="selectExample(1)" id="ex-btn-1" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              2. Beam 'A' Empty
+            </button>
+          </div>
+        </div>
+
+        <!-- Category 2: Warp Maneuvers & Worf Phasers -->
+        <div class="bg-slate-900/90 border-l-4 border-sky-400 rounded-r-xl p-2 flex flex-col gap-1.5">
+          <span class="text-[10px] font-lcars uppercase tracking-wider text-sky-300 px-1">2. Beam-In &amp; Worf Phaser Welds</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="selectExample(2)" id="ex-btn-2" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              3. append('C')
+            </button>
+            <button onclick="selectExample(3)" id="ex-btn-3" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              4. prepend('X')
+            </button>
+            <button onclick="selectExample(4)" id="ex-btn-4" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              5. insertAfter('B')
+            </button>
+            <button onclick="selectExample(5)" id="ex-btn-5" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              6. insertBefore('Y')
+            </button>
+          </div>
+        </div>
+
+        <!-- Category 3: Deflector Shields -->
+        <div class="bg-slate-900/90 border-l-4 border-purple-400 rounded-r-xl p-2 flex flex-col gap-1.5">
+          <span class="text-[10px] font-lcars uppercase tracking-wider text-purple-300 px-1">3. Deflector Perimeter</span>
+          <div class="grid grid-cols-1 gap-1.5">
+            <button onclick="selectExample(6)" id="ex-btn-6" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              7. next() / prev() Shields → self
+            </button>
+          </div>
+        </div>
+
+        <!-- Category 4: Phaser Disengagement (extract) -->
+        <div class="bg-slate-900/90 border-l-4 border-rose-500 rounded-r-xl p-2 flex flex-col gap-1.5">
+          <span class="text-[10px] font-lcars uppercase tracking-wider text-rose-400 px-1">4. Phaser Severance (extract)</span>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="selectExample(7)" id="ex-btn-7" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              8. extract Only
+            </button>
+            <button onclick="selectExample(8)" id="ex-btn-8" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              9. extract Head ★
+            </button>
+            <button onclick="selectExample(9)" id="ex-btn-9" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              10. extract Tail
+            </button>
+            <button onclick="selectExample(10)" id="ex-btn-10" class="ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate">
+              11. extract Middle
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Interactive Split Workspace -->
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+    <!-- Left 7 Columns: Bridge Controls + Starfleet Tactical Viewscreen + Breadcrumb Trail + Tricorder Readout -->
+    <section class="lg:col-span-7 flex flex-col gap-4">
+
+      <!-- Bridge Helm Controls Bar -->
+      <div class="bg-slate-900/95 border border-amber-500/30 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-play" onclick="togglePlay()" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-lcars font-bold text-xs transition shadow-md shadow-amber-500/25">
+            <svg id="icon-play" class="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path d="M6.3 2.841A1.5 1.5 0 004 4.11V15.89a1.5 1.5 0 002.3 1.269l9.344-5.89a1.5 1.5 0 000-2.538L6.3 2.84z"/></svg>
+            <svg id="icon-pause" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 20 20"><path d="M5.75 3a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75A.75.75 0 007.25 3h-1.5zm6.5 0a.75.75 0 00-.75.75v12.5c0 .414.336.75.75.75h1.5a.75.75 0 00.75-.75V3.75a.75.75 0 00-.75-.75h-1.5z"/></svg>
+            <span id="play-label">Engage</span>
+          </button>
+
+          <button id="btn-prev" onclick="stepBack()" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-amber-200 font-mono font-medium text-xs border border-amber-500/30 transition">
+            ← Prev Beat
+          </button>
+
+          <button id="btn-next" onclick="stepForward()" class="px-3 py-2 rounded-full bg-slate-800 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none text-amber-200 font-mono font-medium text-xs border border-amber-500/30 transition">
+            Next Beat →
+          </button>
+
+          <button onclick="resetAnimation()" class="px-3 py-2 rounded-full bg-slate-800/70 hover:bg-slate-700 text-slate-300 font-mono font-medium text-xs border border-slate-700 transition">
+            Reset
+          </button>
+        </div>
+
+        <div class="flex items-center gap-3">
+          <span id="step-counter" class="text-xs font-mono text-amber-300 bg-amber-500/10 px-3 py-1 rounded-full border border-amber-500/30">
+            Beat 1 of 5
+          </span>
+          <div class="flex items-center gap-1.5 text-xs text-slate-400">
+            <label for="speed-select" class="hidden sm:inline font-mono">Impulse:</label>
+            <select id="speed-select" onchange="updateSpeed()" class="bg-slate-800 border border-slate-700 text-amber-200 font-mono rounded-lg px-2 py-1.5 focus:outline-none focus:border-amber-500">
+              <option value="2500">0.5x</option>
+              <option value="1500" selected>1.0x</option>
+              <option value="900">1.5x</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Tactical Viewscreen -->
+      <div class="bg-slate-950/90 border-2 border-slate-800 rounded-2xl p-4 sm:p-5 shadow-2xl relative overflow-hidden">
+        <!-- Viewscreen Header & Tactical Legend -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-2 border-b border-slate-800 text-xs">
+          <div>
+            <span id="example-title-badge" class="font-lcars font-bold text-amber-300 text-xs sm:text-sm">9. extract() — Case 2: Head Node</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5 text-[11px] font-mono">
+            <span class="inline-flex items-center gap-1 text-sky-300">
+              <span class="w-2.5 h-0.5 bg-sky-400 inline-block"></span> _next
+            </span>
+            <span class="inline-flex items-center gap-1 text-indigo-300">
+              <span class="w-2.5 h-0.5 bg-indigo-400 inline-block"></span> _prev
+            </span>
+            <span class="inline-flex items-center gap-1 text-rose-400">
+              <span class="w-2.5 h-0.5 bg-rose-500 inline-block"></span> Phaser Zap (None)
+            </span>
+            <span class="inline-flex items-center gap-1 text-cyan-300">
+              <span class="w-2.5 h-0.5 bg-cyan-400 inline-block"></span> Beam / Weld
+            </span>
+          </div>
+        </div>
+
+        <!-- Interactive Space Stage Container -->
+        <div id="stage-wrapper" class="relative w-full h-[355px] sm:h-[375px] select-none overflow-hidden rounded-xl bg-[#020617] border border-slate-800/80">
+          <!-- Subtle Tactical Grid Overlay -->
+          <div class="absolute inset-0 opacity-20 pointer-events-none"
+               style="background-image: linear-gradient(to right, #1e293b 1px, transparent 1px), linear-gradient(to bottom, #1e293b 1px, transparent 1px); background-size: 35px 35px;">
+          </div>
+
+          <!-- SVG Layer: Enterprise, Worf, Phasers, Transporter Beams, Pointers -->
+          <svg id="pointer-svg" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 700 375" preserveAspectRatio="xMidYMid meet">
+            <defs>
+              <marker id="arrow-next" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#38bdf8" />
+              </marker>
+              <marker id="arrow-prev" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#818cf8" />
+              </marker>
+              <marker id="arrow-bridge" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,1 L8,4.5 L0,8 Z" fill="#34d399" />
+              </marker>
+              <marker id="arrow-severed" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto">
+                <path d="M0,1 L7,4 L0,7 Z" fill="#fb7185" />
+              </marker>
+              <marker id="arrow-breadcrumb" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+                <path d="M0,1 L8,4.5 L0,8 Z" fill="#facc15" />
+              </marker>
+
+              <!-- Transporter Beam Gradient -->
+              <linearGradient id="transporter-grad" x1="0%" y1="0%" x2="0%" y2="100%">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.75" />
+                <stop offset="55%" stop-color="#22d3ee" stop-opacity="0.35" />
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.05" />
+              </linearGradient>
+
+              <!-- Enterprise Nacelle Glow -->
+              <filter id="warp-glow" x="-30%" y="-30%" width="160%" height="160%">
+                <feGaussianBlur stdDeviation="2.5" result="blur" />
+                <feMerge>
+                  <feMergeNode in="blur" />
+                  <feMergeNode in="SourceGraphic" />
+                </feMerge>
+              </filter>
+            </defs>
+
+            <!-- Link Arrows Layer -->
+            <g id="svg-arrows-layer"></g>
+
+            <!-- Phaser & Transporter Effects Layer -->
+            <g id="svg-fx-layer"></g>
+
+            <!-- USS Enterprise NCC-1701-D Sprite Group -->
+            <g id="enterprise-ship" style="transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;">
+              <!-- Saucer Section -->
+              <ellipse cx="0" cy="-6" rx="34" ry="11" fill="#cbd5e1" stroke="#64748b" stroke-width="1.5" />
+              <ellipse cx="0" cy="-7" rx="22" ry="6.5" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+              <!-- Bridge Dome -->
+              <ellipse cx="0" cy="-8" rx="7" ry="2.5" fill="#38bdf8" />
+              <!-- Engineering Hull -->
+              <path d="M -14 2 L 18 4 L 12 12 L -16 10 Z" fill="#94a3b8" stroke="#475569" stroke-width="1.2" />
+              <!-- Main Deflector Dish -->
+              <ellipse cx="17" cy="8" rx="3" ry="4" fill="#f59e0b" filter="url(#warp-glow)" />
+              <!-- Warp Nacelles -->
+              <rect x="-38" y="-16" width="32" height="4.5" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1" />
+              <line x1="-35" y1="-13.8" x2="-9" y2="-13.8" stroke="#38bdf8" stroke-width="2" filter="url(#warp-glow)" />
+              <circle cx="-7" cy="-13.8" r="2" fill="#ef4444" />
+              <!-- Label -->
+              <text x="0" y="-22" text-anchor="middle" fill="#fbbf24" font-size="8.5" font-family="Orbitron, sans-serif" font-weight="bold">NCC-1701-D</text>
+            </g>
+
+            <!-- Lt. Cmdr. Worf Tactical Officer Group -->
+            <g id="worf-avatar" style="transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;">
+              <!-- Tactical Console / Platform -->
+              <rect x="-24" y="14" width="48" height="8" rx="4" fill="#1e293b" stroke="#f59e0b" stroke-width="1.2" />
+              <!-- Klingon Ridges & Hair -->
+              <path d="M -9 -10 Q 0 -18 9 -10 L 11 4 L -11 4 Z" fill="#1c1917" />
+              <!-- Face -->
+              <circle cx="0" cy="-5" r="7.5" fill="#92400e" stroke="#451a03" stroke-width="1" />
+              <!-- Forehead Ridges -->
+              <path d="M -3 -10 L 0 -7 L 3 -10 M -2 -8 L 0 -6 L 2 -8" stroke="#451a03" stroke-width="1.1" fill="none" />
+              <!-- Gold Starfleet Operations Tunic & Klingon Baldric Sash -->
+              <path d="M -11 14 C -11 4, 11 4, 11 14 Z" fill="#eab308" stroke="#854d0e" stroke-width="1" />
+              <line x1="-8" y1="5" x2="7" y2="14" stroke="#94a3b8" stroke-width="3" />
+              <!-- Type-2 Hand Phaser -->
+              <path d="M 8 7 L 19 4 L 20 7 L 10 10 Z" fill="#cbd5e1" stroke="#334155" stroke-width="1" />
+              <circle cx="20" cy="5.5" r="2" fill="#ff2a55" />
+              <!-- Label -->
+              <text x="0" y="31" text-anchor="middle" fill="#f87171" font-size="8.5" font-family="Orbitron, sans-serif" font-weight="bold">LT. WORF</text>
+            </g>
+          </svg>
+
+          <!-- HTML Shuttle / Node Cards Layer -->
+          <div id="nodes-layer" class="absolute inset-0 z-10"></div>
+        </div>
+
+        <!-- Dot-Hop Breadcrumb Trail Bar -->
+        <div id="breadcrumb-bar" class="mt-3 mb-2.5 rounded-xl bg-yellow-500/10 border border-yellow-500/35 px-3.5 py-2 flex flex-wrap items-center gap-2 text-xs">
+          <span class="text-[10px] font-lcars font-bold uppercase tracking-wider text-yellow-300 bg-yellow-500/20 px-2 py-0.5 rounded border border-yellow-500/40 shrink-0">
+            Nav Breadcrumb Trail
+          </span>
+          <div id="breadcrumb-hops" class="flex flex-wrap items-center gap-1.5 font-mono text-[11px] sm:text-xs text-slate-200">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Captain's Log / Tactical Action Report -->
+        <div id="explanation-box" class="rounded-xl bg-slate-900/95 border-l-4 border-amber-500 p-3.5 sm:p-4 flex items-start gap-3">
+          <div id="step-badge" class="shrink-0 w-7 h-7 rounded-full bg-amber-500 text-slate-950 font-lcars font-extrabold text-xs flex items-center justify-center mt-0.5">
+            1
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 id="step-title" class="text-sm font-bold text-amber-300">Tactical Action Title</h3>
+              <span id="crew-action-pill" class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
+                Worf on Tactical
+              </span>
+            </div>
+            <p id="step-desc" class="text-xs sm:text-sm text-slate-200 mt-1 leading-relaxed">
+              Step description.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Live Tricorder & Sticky-Note Memory Inspector -->
+      <div class="bg-slate-900/95 border border-slate-800 rounded-2xl p-4 shadow-lg">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-lcars font-bold uppercase tracking-wider text-sky-400">
+              Tricorder Subspace Memory Scan
+            </span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">
+              (📌 self = Ship GPS Beacon • 🏷️ = Local Sticky-Note Locator)
+            </span>
+          </div>
+          <span id="active-line-pill" class="text-[11px] font-mono text-amber-300 bg-amber-500/10 border border-amber-500/30 px-2 py-0.5 rounded-md">
+            Line 98
+          </span>
+        </div>
+        <div id="state-inspector" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs font-mono">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+    </section>
+
+    <!-- Right 5 Columns: Full Auto-Scrolling LCARS Python Computer Core -->
+    <aside class="lg:col-span-5 bg-slate-950 border-2 border-amber-500/40 rounded-2xl shadow-2xl overflow-hidden flex flex-col lg:sticky lg:top-[164px]">
+      <div class="px-4 py-2.5 bg-amber-500/15 border-b border-amber-500/30 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="px-2 py-0.5 rounded-full bg-amber-500 text-slate-950 font-lcars font-bold text-[10px]">LCARS</span>
+          <span class="text-xs font-mono text-amber-200 font-semibold">Item.py • Main Computer Core</span>
+        </div>
+        <span class="text-[11px] text-amber-400/80 font-mono">110 lines • Auto-track</span>
+      </div>
+
+      <!-- Scrollable Code Strip Container -->
+      <div id="code-scroll-container" class="h-[460px] lg:h-[630px] overflow-y-auto py-2 text-[12px] sm:text-[12.5px] leading-6 font-mono scroll-smooth">
+        <!-- Populated dynamically by JS -->
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // Complete 110-line Python Item class (Level 2090)
+    const PYTHON_CODE = [
+      "class Item:",
+      "    def __init__(self, object=None):",
+      "        self._object = object",
+      "        self._next = None",
+      "        self._prev = None",
+      "",
+      "    def object(self):",
+      "        return self._object",
+      "",
+      "    def next(self):",
+      "        if self._next != None:",
+      "            return self._next",
+      "        return self",
+      "",
+      "    def prev(self):",
+      "        if self._prev != None:",
+      "            return self._prev",
+      "        return self",
+      "",
+      "    def first(self):",
+      "        iter = self",
+      "        while True:",
+      "            if iter._prev == None:",
+      "                break",
+      "            iter = iter._prev",
+      "        return iter",
+      "",
+      "    def last(self):",
+      "        iter = self",
+      "        while True:",
+      "            if iter._next == None:",
+      "                break",
+      "            iter = iter._next",
+      "        return iter",
+      "",
+      "    def append(self, object):",
+      "        if self._object == None:",
+      "            self._object = object",
+      "            newItem = self",
+      "        else:",
+      "            last = self.last()",
+      "            newItem = Item(object)",
+      "            newItem._prev = last",
+      "            last._next = newItem",
+      "        return newItem",
+      "",
+      "    def prepend(self, object):",
+      "        if self._object == None:",
+      "            self._object = object",
+      "            newItem = self",
+      "        else:",
+      "            first = self.first()",
+      "            newItem = Item(object)",
+      "            newItem._next = first",
+      "            first._prev = newItem",
+      "        return newItem",
+      "",
+      "    def insertAfter(self, obj):",
+      "        if self._object == None:",
+      "            self._object = obj",
+      "            newItem = self",
+      "        else:",
+      "            newItem = Item(obj)",
+      "            if self._next != None:",
+      "                newItem._prev = self",
+      "                newItem._next = self._next",
+      "                self._next._prev = newItem",
+      "                self._next = newItem",
+      "            else:",
+      "                newItem._prev = self",
+      "                self._next = newItem",
+      "        return newItem",
+      "",
+      "    InsertAfter = insertAfter",
+      "",
+      "    def insertBefore(self, obj):",
+      "        if self._object == None:",
+      "            self._object = obj",
+      "            newItem = self",
+      "        else:",
+      "            newItem = Item(obj)",
+      "            if self._prev != None:",
+      "                newItem._next = self",
+      "                newItem._prev = self._prev",
+      "                self._prev._next = newItem",
+      "                self._prev = newItem",
+      "            else:",
+      "                newItem._next = self",
+      "                self._prev = newItem",
+      "        return newItem",
+      "",
+      "    def extract(self):",
+      "        rest = None",
+      "        if self._prev == None and self._next == None:",
+      "            rest = Item()",
+      "        else:",
+      "            if self._prev == None:",
+      "                self._next._prev = None",
+      "                rest = self._next",
+      "            else:",
+      "                if self._next == None:",
+      "                    self._prev._next = None",
+      "                    rest = self._prev",
+      "                else:",
+      "                    self._prev._next = self._next",
+      "                    self._next._prev = self._prev",
+      "                    rest = self._next",
+      "        self._prev = None",
+      "        self._next = None",
+      "        return rest"
+    ];
+
+    function highlightPython(line) {
+      let escaped = line
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+
+      escaped = escaped.replace(/('[^']*'|"[^"]*")/g, '<span class="text-emerald-300">$1</span>');
+      escaped = escaped.replace(/\b(class|def|if|else|while|break|return|and|True|None)\b/g, '<span class="text-sky-400 font-semibold">$1</span>');
+      escaped = escaped.replace(/\b(self|iter)\b/g, '<span class="text-amber-300">$1</span>');
+      escaped = escaped.replace(/\b(Item)\b/g, '<span class="text-purple-300 font-semibold">$1</span>');
+      return escaped;
+    }
+
+    // Web Audio API Synthesized Star Trek Tactical SFX (Phaser Zap, Transporter Shimmer, Weld)
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      const btn = document.getElementById("audio-toggle-btn");
+      btn.textContent = soundEnabled ? "🔊 Tactical SFX: ON" : "🔇 Tactical SFX: OFF";
+    }
+
+    function playTacticalSFX(type) {
+      if (!soundEnabled || !type) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const now = audioCtx.currentTime;
+
+        if (type === "phaser-zap") {
+          // Red phaser severance sweep
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sawtooth";
+          osc.frequency.setValueAtTime(920, now);
+          osc.frequency.exponentialRampToValueAtTime(160, now + 0.32);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.35);
+        } else if (type === "transporter") {
+          // Shimmering harmonic chord
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+            osc.frequency.linearRampToValueAtTime(freq * 1.06, now + 0.45);
+            gain.gain.setValueAtTime(0.04, now + idx * 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + idx * 0.04);
+            osc.stop(now + 0.52);
+          });
+        } else if (type === "phaser-weld") {
+          // Cyan tractor/phaser link weld
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(680, now + 0.28);
+          gain.gain.setValueAtTime(0.1, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        }
+      } catch (e) {
+        // Ignore audio autoplay blocks before user click
+      }
+    }
+
+    /**
+     * Starfleet Tactical Scenarios for all 11 Level 2090 operations.
+     * Stage viewBox: 700 x 375.
+     * Enterprise hovers at top (y ~ 52); Worf operates on tactical deck below (y ~ 318).
+     */
+    const EXAMPLES = [
+      // 1. "New up" an Item()
+      {
+        title: "1. 'New up' Item() — Enterprise Beams Empty Shuttle Pod into Sector",
+        steps: [
+          {
+            activeLines: [1, 2],
+            crewTag: "Transporter Room 3",
+            sfx: "transporter",
+            title: "Enterprise locks transporter onto empty shuttle blueprint Item()",
+            desc: "class Item: is the Starfleet shipyard blueprint. Calling inventory = Item() energizes the transporter beam to materialize a fresh shuttle pod in sector and locks the 'self' beacon onto it.",
+            breadcrumbs: ["Item()", "Transporter energizes", "📌 self locked onto pod"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 110, y: 318 },
+            fx: [
+              { type: "beam", x: 350, yTop: 62, yBot: 195, width: 82 }
+            ],
+            vars: { self: "📌 Shuttle [?]", object: "None", _object: "initializing", _next: "initializing", _prev: "initializing" },
+            nodes: [
+              { id: "N1", label: "?", prevVal: "?", nextVal: "?", x: 350, y: 185, isSelf: true, beaming: true }
+            ],
+            arrows: []
+          },
+          {
+            activeLines: [3],
+            crewTag: "Worf: Payload Bay None",
+            sfx: "phaser-zap",
+            title: "Worf zaps _object bay to None (Empty Cargo Hold)",
+            desc: "Whenever None is assigned, Worf fires a low-yield phaser pulse to clear the slot! Line 3 sets self._object = None.",
+            breadcrumbs: ["self", "._object = None (phaser cleared)"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 220, y: 318 },
+            fx: [
+              { type: "zap", x1: 240, y1: 318, x2: 350, y2: 162 }
+            ],
+            vars: { self: "📌 Shuttle [None]", _object: "None (zapped)", _next: "initializing", _prev: "initializing" },
+            nodes: [
+              { id: "N1", label: "None", prevVal: "?", nextVal: "?", x: 350, y: 185, isSelf: true, zappedSlot: "object" }
+            ],
+            arrows: []
+          },
+          {
+            activeLines: [4, 5],
+            crewTag: "Worf: Fore & Aft Couplers None",
+            sfx: "phaser-zap",
+            title: "Worf sets _next = None and _prev = None",
+            desc: "Worf fires twin phaser pulses into the port (_prev) and starboard (_next) docking clamps, setting both to None. The empty pod is ready for duty.",
+            breadcrumbs: ["self", "._next = None", "._prev = None"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 350, y: 318 },
+            fx: [
+              { type: "zap", x1: 350, y1: 318, x2: 312, y2: 205 },
+              { type: "zap", x1: 350, y1: 318, x2: 388, y2: 205 }
+            ],
+            vars: { self: "📌 Shuttle [None]", _object: "None", _next: "None", _prev: "None", return: "🏷️ Shuttle [None]" },
+            returnTargetId: "N1",
+            nodes: [
+              { id: "N1", label: "None", prevVal: "None", nextVal: "None", x: 350, y: 185, isSelf: true, zappedSlot: "both" }
+            ],
+            arrows: []
+          }
+        ]
+      },
+
+      // 2. append('A') on Empty Node
+      {
+        title: "2. append('A') on Empty — Enterprise Beams Cargo 'A' Into Place",
+        steps: [
+          {
+            activeLines: [36, 37],
+            crewTag: "Sensor Sweep: Hold Empty",
+            title: "Custom append('A') checks: if self._object == None:",
+            desc: "Your custom append('A') scans self._object and detects None. Instead of launching a second shuttle, the Enterprise prepares to beam cargo 'A' directly into this pod.",
+            breadcrumbs: ["self (Shuttle [None])", "._object", "== None (True!)"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 120, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle [None]", object: "'A'", "self._object": "None", newItem: "unassigned" },
+            nodes: [
+              { id: "N1", label: "None", prevVal: "None", nextVal: "None", x: 350, y: 185, isSelf: true, highlightSlot: "object" }
+            ],
+            arrows: []
+          },
+          {
+            activeLines: [38],
+            crewTag: "Enterprise: Energizing 'A'",
+            sfx: "transporter",
+            title: "Enterprise beams 'A' straight into self._object!",
+            desc: "Line 38 overwrites None with 'A' inside self._object via transporter beam.",
+            breadcrumbs: ["self", "._object = 'A' (beamed in)"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 120, y: 318 },
+            fx: [
+              { type: "beam", x: 350, yTop: 62, yBot: 175, width: 72 }
+            ],
+            vars: { self: "📌 Shuttle ['A']", object: "'A'", "self._object": "'A'", newItem: "unassigned" },
+            nodes: [
+              { id: "N1", label: "'A'", prevVal: "None", nextVal: "None", x: 350, y: 185, isSelf: true, beaming: true, highlightSlot: "object" }
+            ],
+            arrows: []
+          },
+          {
+            activeLines: [39, 45],
+            crewTag: "Locator Beacon Attached",
+            title: "Attach local sticky note newItem = self and return it",
+            desc: "Line 39 tags this shuttle with the local sticky note 'newItem', and line 45 returns it to the bridge.",
+            breadcrumbs: ["newItem = self", "return newItem (Shuttle ['A'])"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 120, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['A']", newItem: "🏷️ Shuttle ['A']", _prev: "None", _next: "None" },
+            returnTargetId: "N1",
+            stickyNotes: { N1: ["newItem"] },
+            nodes: [
+              { id: "N1", label: "'A'", prevVal: "None", nextVal: "None", x: 350, y: 185, isSelf: true }
+            ],
+            arrows: []
+          }
+        ]
+      },
+
+      // 3. append('C') via last()
+      {
+        title: "3. append('C') — Enterprise Beams 'C' & Worf Welds Tractor Links",
+        steps: [
+          {
+            activeLines: [36, 37, 40, 41],
+            crewTag: "Helm: Plotting Course to Tail",
+            title: "self._object is 'A' → Enter else & launch probe self.last()",
+            desc: "With 'self' pinned on ['A'], line 41 calls self.last() to follow _next breadcrumbs to the end of the convoy.",
+            breadcrumbs: ["self (['A'])", ".last()", "scan _next to convoy tail"],
+            enterprise: { x: 555, y: 48 },
+            worf: { x: 200, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['A']", object: "'C'", last: "scanning self.last()" },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 165, y: 185, isSelf: true },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 360, y: 185, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "breadcrumb" },
+              { from: "B", to: "A", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [28, 29, 30, 31, 33, 34, 41],
+            crewTag: "Probe 'iter' Reaches Tail ['B']",
+            title: "iter hops to ['B'], sees _next == None, attaches 'last' sticky note",
+            desc: "'self' stays pinned on ['A'] while scout probe 'iter' jumps to ['B'], detects _next == None, and tags ['B'] with the 'last' sticky note.",
+            breadcrumbs: ["iter (['A'])", "._next → ['B']", "last = ['B']"],
+            enterprise: { x: 555, y: 48 },
+            worf: { x: 360, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['A'] (fixed)", iter: "Shuttle ['B']", last: "🏷️ Shuttle ['B']" },
+            stickyNotes: { B: ["last"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: true },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 350, y: 185, isSelf: false, isIter: true, highlightSlot: "next" }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [42, 43, 44],
+            crewTag: "Enterprise Beams 'C' • Worf Welds!",
+            sfx: "transporter",
+            title: "Enterprise beams ['C'] into sector; Worf welds _prev & _next!",
+            desc: "Line 42 beams newItem = Item('C') into position. Worf fires a cyan tractor-weld beam on lines 43–44 to lock newItem._prev = last and last._next = newItem!",
+            breadcrumbs: ["Beam Item('C')", "Worf welds newItem._prev = last", "Worf welds last._next = newItem"],
+            enterprise: { x: 555, y: 48 },
+            worf: { x: 455, y: 318 },
+            fx: [
+              { type: "beam", x: 555, yTop: 62, yBot: 195, width: 84 },
+              { type: "weld", x1: 455, y1: 318, x2: 452, y2: 185 }
+            ],
+            vars: { self: "📌 Shuttle ['A']", last: "🏷️ Shuttle ['B']", newItem: "🏷️ Shuttle ['C']" },
+            stickyNotes: { B: ["last"], C: ["newItem"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: true },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 185, isSelf: false, highlightSlot: "next" },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 185, isSelf: false, beaming: true, highlightSlot: "prev" }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" },
+              { from: "B", to: "C", type: "next", status: "bridged" },
+              { from: "C", to: "B", type: "prev", status: "bridged" }
+            ]
+          },
+          {
+            activeLines: [45],
+            crewTag: "Convoy Secured: A ↔ B ↔ C",
+            title: "Return newItem (Shuttle ['C'])",
+            desc: "Line 45 returns ['C']. All three shuttles are locked in two-way formation: ['A'] ↔ ['B'] ↔ ['C'].",
+            breadcrumbs: ["return newItem", "returns Shuttle ['C']"],
+            enterprise: { x: 555, y: 48 },
+            worf: { x: 455, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['A']", last: "🏷️ Shuttle ['B']", newItem: "🏷️ Shuttle ['C'] (returned)" },
+            returnTargetId: "C",
+            stickyNotes: { C: ["newItem"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: true },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 185, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 185, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" },
+              { from: "B", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "normal" }
+            ]
+          }
+        ]
+      },
+
+      // 4. prepend('X') via first()
+      {
+        title: "4. prepend('X') — Enterprise Beams 'X' Ahead of Convoy Lead",
+        steps: [
+          {
+            activeLines: [47, 48, 51, 52, 20, 21, 25, 26],
+            crewTag: "Probe 'iter' Walks Backward to ['A']",
+            title: "From tail ['B'], self.first() walks _prev breadcrumbs to ['A']",
+            desc: "'self' stays pinned on ['B'] while probe 'iter' hops backward to ['A'], sees _prev == None, and tags ['A'] with the 'first' sticky note.",
+            breadcrumbs: ["self (['B'])", ".first() → iter._prev", "first = ['A']"],
+            enterprise: { x: 145, y: 48 },
+            worf: { x: 250, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['B'] (fixed)", iter: "Shuttle ['A']", first: "🏷️ Shuttle ['A']" },
+            stickyNotes: { A: ["first"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 350, y: 185, isSelf: false, isIter: true, highlightSlot: "prev" },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 555, y: 185, isSelf: true }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "breadcrumb" }
+            ]
+          },
+          {
+            activeLines: [53, 54, 55],
+            crewTag: "Enterprise Beams 'X' • Worf Welds!",
+            sfx: "transporter",
+            title: "Enterprise beams ['X'] ahead of ['A']; Worf welds _next & _prev!",
+            desc: "Line 53 beams newItem = Item('X') to the front. Worf fires his cyan weld beam on lines 54–55 to couple newItem._next = first and first._prev = newItem.",
+            breadcrumbs: ["Beam Item('X')", "newItem._next = first", "first._prev = newItem"],
+            enterprise: { x: 145, y: 48 },
+            worf: { x: 248, y: 318 },
+            fx: [
+              { type: "beam", x: 145, yTop: 62, yBot: 195, width: 84 },
+              { type: "weld", x1: 248, y1: 318, x2: 248, y2: 185 }
+            ],
+            vars: { self: "📌 Shuttle ['B']", first: "🏷️ Shuttle ['A']", newItem: "🏷️ Shuttle ['X']" },
+            stickyNotes: { A: ["first"], X: ["newItem"] },
+            nodes: [
+              { id: "X", label: "'X'", prevVal: "None", nextVal: "Node A", x: 145, y: 185, isSelf: false, beaming: true, highlightSlot: "next" },
+              { id: "A", label: "'A'", prevVal: "Node X", nextVal: "Node B", x: 350, y: 185, isSelf: false, highlightSlot: "prev" },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 555, y: 185, isSelf: true }
+            ],
+            arrows: [
+              { from: "X", to: "A", type: "next", status: "bridged" },
+              { from: "A", to: "X", type: "prev", status: "bridged" },
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [56],
+            crewTag: "New Vangard: X ↔ A ↔ B",
+            title: "Return newItem (Shuttle ['X'])",
+            desc: "Line 56 returns ['X'] as the new lead shuttle of ['X'] ↔ ['A'] ↔ ['B'].",
+            breadcrumbs: ["return newItem", "returns Shuttle ['X']"],
+            enterprise: { x: 145, y: 48 },
+            worf: { x: 248, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['B']", first: "🏷️ Shuttle ['A']", newItem: "🏷️ Shuttle ['X'] (returned)" },
+            returnTargetId: "X",
+            stickyNotes: { X: ["newItem"] },
+            nodes: [
+              { id: "X", label: "'X'", prevVal: "None", nextVal: "Node A", x: 145, y: 185, isSelf: false },
+              { id: "A", label: "'A'", prevVal: "Node X", nextVal: "Node B", x: 350, y: 185, isSelf: false },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 555, y: 185, isSelf: true }
+            ],
+            arrows: [
+              { from: "X", to: "A", type: "next", status: "normal" },
+              { from: "A", to: "X", type: "prev", status: "normal" },
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" }
+            ]
+          }
+        ]
+      },
+
+      // 5. insertAfter('B') Middle Splice
+      {
+        title: "5. insertAfter('B') — Mid-Convoy Beam-In & Chained Breadcrumb Weld",
+        steps: [
+          {
+            activeLines: [58, 63, 64, 65, 66],
+            crewTag: "Enterprise Beams 'B' Between A & C",
+            sfx: "transporter",
+            title: "Beam ['B'] into sector & connect outward links while A ↔ C holds",
+            desc: "Enterprise beams ['B'] below ['A'] and ['C']. Lines 65–66 wire ['B']._prev = ['A'] and ['B']._next = ['C'] BEFORE breaking the A ↔ C bridge.",
+            breadcrumbs: ["Beam Item('B')", "newItem._prev = self (['A'])", "newItem._next = self._next (['C'])"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 350, y: 318 },
+            fx: [
+              { type: "beam", x: 350, yTop: 62, yBot: 225, width: 84 }
+            ],
+            vars: { self: "📌 Shuttle ['A']", "newItem._prev": "Shuttle ['A']", "newItem._next": "Shuttle ['C']" },
+            stickyNotes: { B: ["newItem"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node C", x: 155, y: 145, isSelf: true },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 215, isSelf: false, beaming: true, highlightSlot: "both" },
+              { id: "C", label: "'C'", prevVal: "Node A", nextVal: "None", x: 545, y: 145, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "A", type: "prev", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "bridged" },
+              { from: "B", to: "C", type: "next", status: "bridged" }
+            ]
+          },
+          {
+            activeLines: [67, 68, 72],
+            crewTag: "Worf Breadcrumb Weld: self._next._prev",
+            sfx: "phaser-weld",
+            title: "Worf hops self._next._prev = newItem, then welds self._next = newItem",
+            desc: "Line 67 follows the breadcrumb from self (['A']) → ._next (['C']) → ._prev and welds it to ['B']! Only AFTER that hop does line 68 weld self._next = ['B'].",
+            breadcrumbs: ["self (['A'])", "._next (['C'])", "._prev = ['B']", "then self._next = ['B']"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 350, y: 318 },
+            fx: [
+              { type: "weld", x1: 350, y1: 318, x2: 248, y2: 185 },
+              { type: "weld", x1: 350, y1: 318, x2: 452, y2: 185 }
+            ],
+            vars: { self: "📌 Shuttle ['A']", "C._prev": "Shuttle ['B']", "A._next": "Shuttle ['B']", return: "🏷️ Shuttle ['B']" },
+            returnTargetId: "B",
+            stickyNotes: { B: ["newItem"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: true, highlightSlot: "next" },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 185, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 185, isSelf: false, highlightSlot: "prev" }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "bridged" },
+              { from: "B", to: "A", type: "prev", status: "normal" },
+              { from: "B", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "bridged" }
+            ]
+          }
+        ]
+      },
+
+      // 6. insertBefore('Y') Middle Splice
+      {
+        title: "6. insertBefore('Y') — Reverse Breadcrumb Beam-In & Weld",
+        steps: [
+          {
+            activeLines: [76, 81, 82, 83, 84],
+            crewTag: "Enterprise Beams 'Y' Ahead of 'C'",
+            sfx: "transporter",
+            title: "Beam ['Y'] into sector & wire outward links to ['C'] and ['A']",
+            desc: "With 'self' pinned on ['C'], Enterprise beams ['Y'] into position. Lines 83–84 wire ['Y']._next = ['C'] and ['Y']._prev = ['A'].",
+            breadcrumbs: ["Beam Item('Y')", "newItem._next = self (['C'])", "newItem._prev = self._prev (['A'])"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 350, y: 318 },
+            fx: [
+              { type: "beam", x: 350, yTop: 62, yBot: 225, width: 84 }
+            ],
+            vars: { self: "📌 Shuttle ['C']", "newItem._next": "Shuttle ['C']", "newItem._prev": "Shuttle ['A']" },
+            stickyNotes: { Y: ["newItem"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node C", x: 155, y: 145, isSelf: false },
+              { id: "Y", label: "'Y'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 215, isSelf: false, beaming: true, highlightSlot: "both" },
+              { id: "C", label: "'C'", prevVal: "Node A", nextVal: "None", x: 545, y: 145, isSelf: true }
+            ],
+            arrows: [
+              { from: "A", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "A", type: "prev", status: "normal" },
+              { from: "Y", to: "A", type: "prev", status: "bridged" },
+              { from: "Y", to: "C", type: "next", status: "bridged" }
+            ]
+          },
+          {
+            activeLines: [85, 86, 90],
+            crewTag: "Worf Reverse Weld: self._prev._next",
+            sfx: "phaser-weld",
+            title: "Worf hops self._prev._next = newItem, then welds self._prev = newItem",
+            desc: "Line 85 hops backward from self (['C']) → ._prev (['A']) → ._next and welds it to ['Y'], then line 86 sets self._prev = ['Y'].",
+            breadcrumbs: ["self (['C'])", "._prev (['A'])", "._next = ['Y']", "then self._prev = ['Y']"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 350, y: 318 },
+            fx: [
+              { type: "weld", x1: 350, y1: 318, x2: 248, y2: 185 },
+              { type: "weld", x1: 350, y1: 318, x2: 452, y2: 185 }
+            ],
+            vars: { self: "📌 Shuttle ['C']", "A._next": "Shuttle ['Y']", "C._prev": "Shuttle ['Y']", return: "🏷️ Shuttle ['Y']" },
+            returnTargetId: "Y",
+            stickyNotes: { Y: ["newItem"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node Y", x: 145, y: 185, isSelf: false, highlightSlot: "next" },
+              { id: "Y", label: "'Y'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 185, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "Node Y", nextVal: "None", x: 555, y: 185, isSelf: true, highlightSlot: "prev" }
+            ],
+            arrows: [
+              { from: "A", to: "Y", type: "next", status: "bridged" },
+              { from: "Y", to: "A", type: "prev", status: "normal" },
+              { from: "Y", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "Y", type: "prev", status: "bridged" }
+            ]
+          }
+        ]
+      },
+
+      // 7. Terminal next() / prev() behavior
+      {
+        title: "7. Deflector Perimeter — next() & prev() Bounce Back to self",
+        steps: [
+          {
+            activeLines: [15, 16, 18],
+            crewTag: "Forward Deflector: Bounce to self",
+            sfx: "phaser-weld",
+            title: "Call prev() at Lead Shuttle ['A'] → Deflector bounces back to self",
+            desc: "Level 2090 rule: next() and prev() return the terminal item rather than None. At ['A'], self._prev is None, so line 18 bounces back and returns self (['A']).",
+            breadcrumbs: ["self (['A'])", "._prev == None", "Shield bounce → return self (['A'])"],
+            enterprise: { x: 245, y: 48 },
+            worf: { x: 130, y: 318 },
+            fx: [
+              { type: "weld", x1: 130, y1: 318, x2: 195, y2: 205 }
+            ],
+            vars: { self: "📌 Shuttle ['A']", "self._prev": "None", return: "🏷️ self (Shuttle ['A'])" },
+            returnTargetId: "A",
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 245, y: 185, isSelf: true, highlightSlot: "prev" },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 455, y: 185, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [10, 11, 13],
+            crewTag: "Aft Deflector: Bounce to self",
+            sfx: "phaser-weld",
+            title: "Call next() at Rear Shuttle ['B'] → Deflector bounces back to self",
+            desc: "At ['B'], self._next is None, so line 13 bounces off the aft shield and returns self (['B']) instead of drifting into empty space.",
+            breadcrumbs: ["self (['B'])", "._next == None", "Shield bounce → return self (['B'])"],
+            enterprise: { x: 455, y: 48 },
+            worf: { x: 570, y: 318 },
+            fx: [
+              { type: "weld", x1: 570, y1: 318, x2: 505, y2: 205 }
+            ],
+            vars: { self: "📌 Shuttle ['B']", "self._next": "None", return: "🏷️ self (Shuttle ['B'])" },
+            returnTargetId: "B",
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 245, y: 185, isSelf: false },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 455, y: 185, isSelf: true, highlightSlot: "next" }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" }
+            ]
+          }
+        ]
+      },
+
+      // 8. extract() — Only Node
+      {
+        title: "8. extract() — Case 1: Only Shuttle in Sector",
+        steps: [
+          {
+            activeLines: [92, 93, 94, 95],
+            crewTag: "Enterprise Beams Replacement Item()",
+            sfx: "transporter",
+            title: "Both neighbors are None → Enterprise beams empty placeholder Item()",
+            desc: "Shuttle ['A'] has no neighbors. Line 95 energizes the Enterprise transporter to beam a fresh empty Item() placeholder into sector and tags it with 'rest'.",
+            breadcrumbs: ["self._prev == None and self._next == None", "rest = Item() (beamed in)"],
+            enterprise: { x: 465, y: 48 },
+            worf: { x: 240, y: 318 },
+            fx: [
+              { type: "beam", x: 465, yTop: 62, yBot: 195, width: 84 }
+            ],
+            vars: { self: "📌 Shuttle ['A']", rest: "🏷️ Item(None)" },
+            returnTargetId: "EMPTY",
+            stickyNotes: { EMPTY: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "None", x: 240, y: 185, isSelf: true },
+              { id: "EMPTY", label: "None", prevVal: "None", nextVal: "None", x: 465, y: 185, isSelf: false, isNewEmpty: true, beaming: true }
+            ],
+            arrows: []
+          },
+          {
+            activeLines: [108, 109, 110],
+            crewTag: "Worf Phasers self Slots to None",
+            sfx: "phaser-zap",
+            title: "Worf zaps self._prev & self._next to None; Line 110 returns rest",
+            desc: "Worf fires twin phasers at ['A']'s docking clamps (lines 108–109) to guarantee both are None, and line 110 returns the empty Item() placeholder.",
+            breadcrumbs: ["Worf zaps A._prev = None", "Worf zaps A._next = None", "return rest (Item(None))"],
+            enterprise: { x: 465, y: 48 },
+            worf: { x: 240, y: 318 },
+            fx: [
+              { type: "zap", x1: 240, y1: 318, x2: 205, y2: 235 },
+              { type: "zap", x1: 240, y1: 318, x2: 275, y2: 235 }
+            ],
+            vars: { self: "📌 Shuttle ['A'] (adrift)", rest: "🏷️ Item(None) (returned)" },
+            returnTargetId: "EMPTY",
+            stickyNotes: { EMPTY: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "None", x: 240, y: 215, isSelf: true, detached: true, zappedSlot: "both" },
+              { id: "EMPTY", label: "None", prevVal: "None", nextVal: "None", x: 465, y: 175, isSelf: false, isNewEmpty: true }
+            ],
+            arrows: []
+          }
+        ]
+      },
+
+      // 9. extract() — Head Node (5-Step Tactical Deep Dive)
+      {
+        title: "9. extract() — Case 2: Head Shuttle (5-Step Phaser Severance Deep Dive)",
+        steps: [
+          {
+            activeLines: [92, 93, 94, 96, 97],
+            crewTag: "Red Alert: Target Head Shuttle ['A']",
+            title: "Lock 'self' beacon on ['A'], set rest = None, enter Line 97",
+            desc: "You call A.extract(). The Enterprise locks the 'self' GPS beacon onto ['A'] (it NEVER moves). Line 93 creates local variable rest = None. Line 97 sees self._prev == None is True.",
+            breadcrumbs: ["self = 📌 ['A'] (locked)", "rest = None", "self._prev == None (True)"],
+            enterprise: { x: 248, y: 48 },
+            worf: { x: 248, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['A'] (fixed)", rest: "None", "self._prev": "None", "self._next": "Shuttle ['B']" },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: true, highlightSlot: "prev" },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 185, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 185, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" },
+              { from: "B", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [98],
+            crewTag: "Worf Phasers B._prev → None!",
+            sfx: "phaser-zap",
+            title: "Line 98 Breadcrumb Zap: self._next._prev = None",
+            desc: "Follow the yellow breadcrumb from self (['A']) → ._next (['B']) → ._prev! Worf fires a red phaser beam straight into ['B']._prev, zapping ONLY that slot to None while 'self' stays locked on ['A']!",
+            breadcrumbs: ["self (['A'])", "._next → lands on ['B']", "Worf zaps B._prev = None!"],
+            enterprise: { x: 248, y: 48 },
+            worf: { x: 265, y: 318 },
+            fx: [
+              { type: "zap", x1: 265, y1: 318, x2: 312, y2: 205 },
+              { type: "spark", x: 248, y: 201 }
+            ],
+            vars: { self: "📌 Shuttle ['A'] (still here!)", "A._next": "still Shuttle ['B']", "B._prev": "None (PHASER ZAPPED)", rest: "None" },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: true },
+              { id: "B", label: "'B'", prevVal: "None", nextVal: "Node C", x: 350, y: 185, isSelf: false, zappedSlot: "prev" },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 185, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "breadcrumb" },
+              { from: "B", to: "A", type: "prev", status: "severed" },
+              { from: "B", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [99],
+            crewTag: "Enterprise Locks 'rest' onto ['B']",
+            sfx: "transporter",
+            title: "Line 99: rest = self._next (attaches 'rest' sticky note onto ['B'])",
+            desc: "Because 'self' is still ['A'], self._next reads ['A']._next—which is STILL ['B']! Line 99 beams the local 'rest' sticky note directly onto ['B'].",
+            breadcrumbs: ["self (['A'])", "._next → reads ['B']", "rest = ['B'] (sticky note on B)"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 265, y: 318 },
+            fx: [
+              { type: "beam", x: 350, yTop: 62, yBot: 235, width: 65 }
+            ],
+            vars: { self: "📌 Shuttle ['A']", "A._next": "still Shuttle ['B']", rest: "🏷️ Shuttle ['B'] (direct lock)" },
+            returnTargetId: "B",
+            stickyNotes: { B: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: true, highlightSlot: "next" },
+              { id: "B", label: "'B'", prevVal: "None", nextVal: "Node C", x: 350, y: 185, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 185, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "breadcrumb" },
+              { from: "B", to: "A", type: "prev", status: "severed" },
+              { from: "B", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [108, 109],
+            crewTag: "Enterprise & Worf Sever A's Links → None!",
+            sfx: "phaser-zap",
+            title: "Exit if-block → Lines 108–109 zap self._prev & self._next to None",
+            desc: "Line 99 exits the if-block straight to line 108. Enterprise and Worf fire phasers into ['A']'s _prev and _next slots to set both to None! ['A'] drifts adrift, while 'rest' stays safely locked onto ['B'].",
+            breadcrumbs: ["jump to Line 108", "Phaser A._prev = None", "Phaser A._next = None (rest safe on B)"],
+            enterprise: { x: 145, y: 48 },
+            worf: { x: 145, y: 318 },
+            fx: [
+              { type: "zap", x1: 145, y1: 62, x2: 182, y2: 205 },
+              { type: "zap", x1: 145, y1: 318, x2: 112, y2: 235 },
+              { type: "spark", x: 248, y: 169 }
+            ],
+            vars: { self: "📌 Shuttle ['A'] (ZAPPED TO NONE)", "A._prev": "None", "A._next": "None", rest: "🏷️ Shuttle ['B'] (safe!)" },
+            returnTargetId: "B",
+            stickyNotes: { B: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "None", x: 145, y: 220, isSelf: true, detached: true, zappedSlot: "both" },
+              { id: "B", label: "'B'", prevVal: "None", nextVal: "Node C", x: 350, y: 175, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 175, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "severed" },
+              { from: "B", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [110],
+            crewTag: "Mission Complete: Return ['B']",
+            title: "Line 110: return rest → Hands back Shuttle ['B']",
+            desc: "Line 110 returns the shuttle holding the 'rest' sticky note from line 99—Shuttle ['B'], now leading ['B'] ↔ ['C'].",
+            breadcrumbs: ["return rest", "returns Shuttle ['B'] to caller"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 145, y: 318 },
+            fx: [],
+            vars: { self: "📌 Shuttle ['A'] (adrift)", rest: "🏷️ Shuttle ['B'] (returned!)" },
+            returnTargetId: "B",
+            stickyNotes: { B: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "None", x: 145, y: 220, isSelf: true, detached: true },
+              { id: "B", label: "'B'", prevVal: "None", nextVal: "Node C", x: 350, y: 175, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 175, isSelf: false }
+            ],
+            arrows: [
+              { from: "B", to: "C", type: "next", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "normal" }
+            ]
+          }
+        ]
+      },
+
+      // 10. extract() — Tail Node
+      {
+        title: "10. extract() — Case 3: Tail Shuttle (Aft Phaser Severance)",
+        steps: [
+          {
+            activeLines: [92, 93, 94, 97, 100, 101, 102, 103],
+            crewTag: "Worf Phasers B._next → None!",
+            sfx: "phaser-zap",
+            title: "Line 102 hop: self._prev._next = None; Line 103: rest = self._prev",
+            desc: "With 'self' locked on ['C'], Worf follows the backward breadcrumb self._prev (['B']) → ._next and zaps it to None! Line 103 attaches 'rest' onto ['B'].",
+            breadcrumbs: ["self (['C'])", "._prev (['B'])", "Worf zaps B._next = None", "rest = ['B']"],
+            enterprise: { x: 452, y: 48 },
+            worf: { x: 435, y: 318 },
+            fx: [
+              { type: "zap", x1: 435, y1: 318, x2: 388, y2: 205 },
+              { type: "spark", x: 452, y: 169 }
+            ],
+            vars: { self: "📌 Shuttle ['C'] (fixed)", "B._next": "None (ZAPPED)", rest: "🏷️ Shuttle ['B']" },
+            returnTargetId: "B",
+            stickyNotes: { B: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 185, isSelf: false },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 350, y: 185, isSelf: false, zappedSlot: "next" },
+              { id: "C", label: "'C'", prevVal: "Node B", nextVal: "None", x: 555, y: 185, isSelf: true }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" },
+              { from: "B", to: "C", type: "next", status: "severed" },
+              { from: "C", to: "B", type: "prev", status: "breadcrumb" }
+            ]
+          },
+          {
+            activeLines: [108, 109, 110],
+            crewTag: "Worf Zaps C's Couplers → None",
+            sfx: "phaser-zap",
+            title: "Detach self (['C']) on Lines 108–109 and return rest (['B'])",
+            desc: "Worf phasers ['C']._prev and ['C']._next to None so ['C'] drifts away, and line 110 returns ['B'].",
+            breadcrumbs: ["Phaser C._prev = None", "Phaser C._next = None", "return rest (['B'])"],
+            enterprise: { x: 555, y: 48 },
+            worf: { x: 555, y: 318 },
+            fx: [
+              { type: "zap", x1: 555, y1: 318, x2: 518, y2: 240 },
+              { type: "zap", x1: 555, y1: 318, x2: 590, y2: 240 },
+              { type: "spark", x: 452, y: 201 }
+            ],
+            vars: { self: "📌 Shuttle ['C'] (adrift)", rest: "🏷️ Shuttle ['B'] (returned!)" },
+            returnTargetId: "B",
+            stickyNotes: { B: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node B", x: 145, y: 175, isSelf: false },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "None", x: 350, y: 175, isSelf: false },
+              { id: "C", label: "'C'", prevVal: "None", nextVal: "None", x: 555, y: 220, isSelf: true, detached: true, zappedSlot: "both" }
+            ],
+            arrows: [
+              { from: "A", to: "B", type: "next", status: "normal" },
+              { from: "B", to: "A", type: "prev", status: "normal" },
+              { from: "C", to: "B", type: "prev", status: "severed" }
+            ]
+          }
+        ]
+      },
+
+      // 11. extract() — Middle Node
+      {
+        title: "11. extract() — Case 4: Middle Shuttle (Tractor Bridge & Phaser Eject)",
+        steps: [
+          {
+            activeLines: [92, 93, 94, 97, 101, 104, 105, 106, 107],
+            crewTag: "Enterprise Tractor-Welds A ↔ C",
+            sfx: "phaser-weld",
+            title: "Bridge A ↔ C around 'self' (['B']) & attach 'rest' to ['C']",
+            desc: "Lines 105–106 fire green tractor-weld beams linking ['A']._next → ['C'] and ['C']._prev → ['A'] around ['B'], while line 107 attaches 'rest' onto ['C'].",
+            breadcrumbs: ["self._prev._next = self._next", "self._next._prev = self._prev", "rest = ['C']"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 350, y: 318 },
+            fx: [
+              { type: "weld", x1: 350, y1: 62, x2: 185, y2: 155 },
+              { type: "weld", x1: 350, y1: 62, x2: 515, y2: 155 }
+            ],
+            vars: { self: "📌 Shuttle ['B']", "A._next": "Shuttle ['C']", "C._prev": "Shuttle ['A']", rest: "🏷️ Shuttle ['C']" },
+            returnTargetId: "C",
+            stickyNotes: { C: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node C", x: 145, y: 150, isSelf: false, highlightSlot: "next" },
+              { id: "B", label: "'B'", prevVal: "Node A", nextVal: "Node C", x: 350, y: 190, isSelf: true },
+              { id: "C", label: "'C'", prevVal: "Node A", nextVal: "None", x: 555, y: 150, isSelf: false, highlightSlot: "prev" }
+            ],
+            arrows: [
+              { from: "A", to: "C", type: "bridge-next", status: "bridged" },
+              { from: "C", to: "A", type: "bridge-prev", status: "bridged" },
+              { from: "A", to: "B", type: "next", status: "severed" },
+              { from: "C", to: "B", type: "prev", status: "severed" },
+              { from: "B", to: "A", type: "prev", status: "normal" },
+              { from: "B", to: "C", type: "next", status: "normal" }
+            ]
+          },
+          {
+            activeLines: [108, 109, 110],
+            crewTag: "Worf Phasers B's Links → None!",
+            sfx: "phaser-zap",
+            title: "Worf zaps ['B']._prev & ['B']._next to None; Line 110 returns ['C']",
+            desc: "Worf fires twin phasers into ['B']'s remaining clamps (lines 108–109), ejecting ['B'] completely while returning ['C'] on ['A'] ↔ ['C'].",
+            breadcrumbs: ["Phaser B._prev = None", "Phaser B._next = None", "return rest (['C'])"],
+            enterprise: { x: 350, y: 48 },
+            worf: { x: 350, y: 318 },
+            fx: [
+              { type: "zap", x1: 350, y1: 318, x2: 312, y2: 245 },
+              { type: "zap", x1: 350, y1: 318, x2: 388, y2: 245 }
+            ],
+            vars: { self: "📌 Shuttle ['B'] (adrift)", rest: "🏷️ Shuttle ['C'] (returned!)" },
+            returnTargetId: "C",
+            stickyNotes: { C: ["rest"] },
+            nodes: [
+              { id: "A", label: "'A'", prevVal: "None", nextVal: "Node C", x: 145, y: 145, isSelf: false },
+              { id: "B", label: "'B'", prevVal: "None", nextVal: "None", x: 350, y: 225, isSelf: true, detached: true, zappedSlot: "both" },
+              { id: "C", label: "'C'", prevVal: "Node A", nextVal: "None", x: 555, y: 145, isSelf: false }
+            ],
+            arrows: [
+              { from: "A", to: "C", type: "bridge-next", status: "bridged" },
+              { from: "C", to: "A", type: "bridge-prev", status: "bridged" },
+              { from: "B", to: "A", type: "prev", status: "severed" },
+              { from: "B", to: "C", type: "next", status: "severed" }
+            ]
+          }
+        ]
+      }
+    ];
+
+    let currentExIdx = 8; // Default to Case 9: extract() Head Node 5-step deep dive
+    let currentStepIdx = 0;
+    let isPlaying = false;
+    let playTimer = null;
+    let playSpeed = 1500;
+
+    function initCodeStrip() {
+      const container = document.getElementById("code-scroll-container");
+      container.innerHTML = PYTHON_CODE.map((rawLine, idx) => {
+        const lineNum = idx + 1;
+        const formatted = rawLine === "" ? "&nbsp;" : highlightPython(rawLine);
+        return `
+          <div id="code-line-${lineNum}" class="code-line px-3.5 py-0.5 flex items-baseline gap-3">
+            <span class="w-6 text-right text-slate-600 select-none text-[11px] shrink-0">${lineNum}</span>
+            <pre class="text-slate-200 whitespace-pre">${formatted}</pre>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function selectExample(idx) {
+      stopPlay();
+      currentExIdx = idx;
+      currentStepIdx = 0;
+      renderAll(true);
+    }
+
+    function stepForward() {
+      const steps = EXAMPLES[currentExIdx].steps;
+      if (currentStepIdx < steps.length - 1) {
+        currentStepIdx++;
+        renderAll(true);
+      } else {
+        stopPlay();
+      }
+    }
+
+    function stepBack() {
+      stopPlay();
+      if (currentStepIdx > 0) {
+        currentStepIdx--;
+        renderAll(true);
+      }
+    }
+
+    function resetAnimation() {
+      stopPlay();
+      currentStepIdx = 0;
+      renderAll(true);
+    }
+
+    function togglePlay() {
+      if (isPlaying) {
+        stopPlay();
+      } else {
+        const steps = EXAMPLES[currentExIdx].steps;
+        if (currentStepIdx >= steps.length - 1) {
+          currentStepIdx = 0;
+          renderAll(true);
+        }
+        isPlaying = true;
+        updatePlayButtonUI();
+        playTimer = setInterval(() => {
+          const total = EXAMPLES[currentExIdx].steps.length;
+          if (currentStepIdx < total - 1) {
+            currentStepIdx++;
+            renderAll(true);
+          } else {
+            stopPlay();
+          }
+        }, playSpeed);
+      }
+    }
+
+    function stopPlay() {
+      isPlaying = false;
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      updatePlayButtonUI();
+    }
+
+    function updateSpeed() {
+      playSpeed = parseInt(document.getElementById("speed-select").value, 10);
+      if (isPlaying) {
+        stopPlay();
+        togglePlay();
+      }
+    }
+
+    function updatePlayButtonUI() {
+      const playIcon = document.getElementById("icon-play");
+      const pauseIcon = document.getElementById("icon-pause");
+      const label = document.getElementById("play-label");
+      if (isPlaying) {
+        playIcon.classList.add("hidden");
+        pauseIcon.classList.remove("hidden");
+        label.textContent = "Hold";
+      } else {
+        playIcon.classList.remove("hidden");
+        pauseIcon.classList.add("hidden");
+        label.textContent = "Engage";
+      }
+    }
+
+    function renderAll(triggerSound = false) {
+      const example = EXAMPLES[currentExIdx];
+      const step = example.steps[currentStepIdx];
+
+      if (triggerSound && step.sfx) {
+        playTacticalSFX(step.sfx);
+      }
+
+      // 1. Highlight active mission button
+      document.querySelectorAll(".ex-btn").forEach((btn, idx) => {
+        if (idx === currentExIdx) {
+          btn.className = "ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-bold border text-left transition truncate bg-amber-500/20 border-amber-400 text-amber-200 shadow-sm";
+        } else {
+          btn.className = "ex-btn px-2 py-1.5 rounded-lg font-mono text-[11px] font-medium border text-left transition truncate bg-slate-950 border-slate-800 text-slate-400 hover:text-amber-200 hover:border-slate-700";
+        }
+      });
+
+      // 2. Update playback controls & beat counter
+      document.getElementById("example-title-badge").textContent = example.title;
+      document.getElementById("step-counter").textContent = `Beat ${currentStepIdx + 1} of ${example.steps.length}`;
+      document.getElementById("btn-prev").disabled = currentStepIdx === 0;
+      document.getElementById("btn-next").disabled = currentStepIdx === example.steps.length - 1;
+
+      // 3. Highlight active lines in LCARS code strip & auto-scroll smoothly
+      const totalLines = PYTHON_CODE.length;
+      for (let i = 1; i <= totalLines; i++) {
+        const el = document.getElementById(`code-line-${i}`);
+        if (step.activeLines.includes(i)) {
+          el.classList.add("code-line-active");
+        } else {
+          el.classList.remove("code-line-active");
+        }
+      }
+
+      if (step.activeLines.length > 0) {
+        const targetLine = step.activeLines[step.activeLines.length - 1];
+        const targetEl = document.getElementById(`code-line-${targetLine}`);
+        const scrollBox = document.getElementById("code-scroll-container");
+        if (targetEl && scrollBox) {
+          const offsetTop = targetEl.offsetTop - scrollBox.offsetTop;
+          const centerScroll = offsetTop - (scrollBox.clientHeight / 2) + (targetEl.clientHeight / 2);
+          scrollBox.scrollTo({ top: Math.max(0, centerScroll), behavior: "smooth" });
+        }
+        document.getElementById("active-line-pill").textContent =
+          step.activeLines.length > 1
+            ? `Lines ${step.activeLines[0]}–${targetLine}`
+            : `Line ${targetLine}`;
+      }
+
+      // 4. Render Nav Breadcrumb Trail
+      const hopsContainer = document.getElementById("breadcrumb-hops");
+      const crumbs = step.breadcrumbs || [];
+      hopsContainer.innerHTML = crumbs.map((hop, idx) => {
+        const isLast = idx === crumbs.length - 1;
+        const pillClass = isLast
+          ? "bg-yellow-400/20 border-yellow-400/60 text-yellow-200 font-semibold"
+          : "bg-slate-900 border-slate-700 text-slate-300";
+        const arrow = isLast ? "" : '<span class="text-yellow-400 font-bold">→</span>';
+        return `<span class="px-2 py-0.5 rounded border ${pillClass}">${hop}</span>${arrow}`;
+      }).join("");
+
+      // 5. Update Captain's Log Banner
+      document.getElementById("step-badge").textContent = currentStepIdx + 1;
+      document.getElementById("step-title").textContent = step.title;
+      document.getElementById("crew-action-pill").textContent = step.crewTag || "Bridge Ops";
+      document.getElementById("step-desc").textContent = step.desc;
+
+      // 6. Render Tactical Stage & Tricorder Inspector
+      renderStage(step);
+      renderVariableInspector(step);
+    }
+
+    function renderStage(step) {
+      const nodesLayer = document.getElementById("nodes-layer");
+      const svgArrowsLayer = document.getElementById("svg-arrows-layer");
+      const svgFxLayer = document.getElementById("svg-fx-layer");
+
+      // Position Enterprise & Worf
+      const ent = step.enterprise || { x: 350, y: 48 };
+      const worf = step.worf || { x: 145, y: 318 };
+      document.getElementById("enterprise-ship").setAttribute("transform", `translate(${ent.x}, ${ent.y})`);
+      document.getElementById("worf-avatar").setAttribute("transform", `translate(${worf.x}, ${worf.y})`);
+
+      // Render FX (Transporter Cones, Red Phaser Zaps, Cyan Welds, Spark Bursts)
+      const fxList = step.fx || [];
+      svgFxLayer.innerHTML = fxList.map(fx => {
+        if (fx.type === "beam") {
+          const halfW = (fx.width || 76) / 2;
+          return `
+            <polygon points="${fx.x - 14},${fx.yTop} ${fx.x + 14},${fx.yTop} ${fx.x + halfW},${fx.yBot} ${fx.x - halfW},${fx.yBot}"
+                     class="transporter-cone" />
+            <line x1="${fx.x - 10}" y1="${fx.yTop}" x2="${fx.x - halfW + 8}" y2="${fx.yBot}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
+            <line x1="${fx.x + 10}" y1="${fx.yTop}" x2="${fx.x + halfW - 8}" y2="${fx.yBot}" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4" opacity="0.7" />
+          `;
+        } else if (fx.type === "zap") {
+          return `
+            <line x1="${fx.x1}" y1="${fx.y1}" x2="${fx.x2}" y2="${fx.y2}" class="phaser-beam-zap" />
+            <line x1="${fx.x1}" y1="${fx.y1}" x2="${fx.x2}" y2="${fx.y2}" class="phaser-beam-core" />
+            <circle cx="${fx.x2}" cy="${fx.y2}" r="6" fill="#ff2a55" opacity="0.85" />
+            <circle cx="${fx.x2}" cy="${fx.y2}" r="2.8" fill="#ffffff" />
+          `;
+        } else if (fx.type === "weld") {
+          return `
+            <line x1="${fx.x1}" y1="${fx.y1}" x2="${fx.x2}" y2="${fx.y2}" class="phaser-weld-beam" />
+            <circle cx="${fx.x2}" cy="${fx.y2}" r="5.5" fill="#22d3ee" opacity="0.9" />
+            <circle cx="${fx.x2}" cy="${fx.y2}" r="2.5" fill="#ffffff" />
+          `;
+        } else if (fx.type === "spark") {
+          return `
+            <g transform="translate(${fx.x}, ${fx.y})" class="spark-burst">
+              <line x1="-10" y1="-10" x2="10" y2="10" stroke="#fb7185" stroke-width="2.5" />
+              <line x1="10" y1="-10" x2="-10" y2="10" stroke="#fb7185" stroke-width="2.5" />
+              <circle cx="0" cy="0" r="4" fill="#fef08a" />
+            </g>
+          `;
+        }
+        return "";
+      }).join("");
+
+      const nodeMap = {};
+      step.nodes.forEach(n => {
+        nodeMap[n.id] = n;
+      });
+
+      const stickyNotes = step.stickyNotes || {};
+
+      // Render Shuttle / Node Cards
+      nodesLayer.innerHTML = step.nodes.map(node => {
+        const leftPct = (node.x / 700) * 100;
+        const topPct = (node.y / 375) * 100;
+
+        let borderClasses = "border-slate-700 bg-slate-900/95";
+        if (node.isSelf) borderClasses = "node-self-active bg-slate-900/95";
+        if (node.isIter) borderClasses = "node-iter-active bg-slate-900/95";
+        if (step.returnTargetId === node.id) borderClasses += " node-return-target";
+        if (node.detached) borderClasses += " node-detached";
+        if (node.beaming) borderClasses += " node-beaming";
+
+        const prevColor = node.prevVal === "None" ? "text-rose-300 font-semibold" : "text-indigo-300 font-semibold";
+        const nextColor = node.nextVal === "None" ? "text-rose-300 font-semibold" : "text-sky-300 font-semibold";
+        const objColor = node.label === "None" ? "text-rose-300 italic" : "text-white font-bold";
+
+        let objSlotClass = "";
+        if (node.highlightSlot === "object") objSlotClass = "slot-highlighted rounded-lg px-1";
+        if (node.zappedSlot === "object") objSlotClass = "slot-zapped rounded-lg px-1";
+
+        let prevSlotClass = "border-slate-800";
+        if (node.highlightSlot === "prev" || node.highlightSlot === "both") prevSlotClass = "slot-highlighted";
+        if (node.zappedSlot === "prev" || node.zappedSlot === "both") prevSlotClass = "slot-zapped";
+
+        let nextSlotClass = "border-slate-800";
+        if (node.highlightSlot === "next" || node.highlightSlot === "both") nextSlotClass = "slot-highlighted";
+        if (node.zappedSlot === "next" || node.zappedSlot === "both") nextSlotClass = "slot-zapped";
+
+        const nodeStickies = stickyNotes[node.id] || [];
+
+        return `
+          <div style="left: ${leftPct}%; top: ${topPct}%; transform: translate(-50%, -50%);"
+               class="node-card absolute w-[142px] sm:w-[158px] rounded-xl border-2 ${borderClasses} p-2.5 shadow-xl">
+            
+            <!-- Top Floating Badges (Fixed GPS Pin / Probe / Return) -->
+            <div class="absolute -top-6 left-0 right-0 flex items-center justify-center gap-1.5">
+              ${node.isSelf ? `
+                <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500 text-slate-950 shadow">
+                  📌 self
+                </span>` : ""}
+              ${node.isIter ? `
+                <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-purple-500 text-white shadow">
+                  probe: iter
+                </span>` : ""}
+              ${step.returnTargetId === node.id ? `
+                <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-emerald-400 text-slate-950 shadow">
+                  return
+                </span>` : ""}
+              ${node.isNewEmpty ? `
+                <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold bg-slate-800 text-sky-300 border border-sky-500/40">
+                  Item()
+                </span>` : ""}
+            </div>
+
+            <!-- _object Payload Compartment -->
+            <div class="text-center pb-1.5 mb-1.5 border-b border-slate-700/80 ${objSlotClass}">
+              <div class="text-[9px] font-lcars uppercase tracking-wider text-amber-400/80">_object</div>
+              <div class="font-mono text-sm sm:text-base ${objColor}">${node.label}</div>
+            </div>
+
+            <!-- _prev & _next Docking Clamps -->
+            <div class="grid grid-cols-2 gap-1 text-[10px] sm:text-[11px] font-mono">
+              <div class="bg-slate-950/85 rounded-lg px-1.5 py-1 text-center border ${prevSlotClass}">
+                <div class="text-[9px] text-slate-500">_prev</div>
+                <div class="${prevColor} truncate">${node.prevVal}</div>
+              </div>
+              <div class="bg-slate-950/85 rounded-lg px-1.5 py-1 text-center border ${nextSlotClass}">
+                <div class="text-[9px] text-slate-500">_next</div>
+                <div class="${nextColor} truncate">${node.nextVal}</div>
+              </div>
+            </div>
+
+            <!-- Bottom Sticky-Note Badges (Local variables like rest, newItem, first, last) -->
+            ${nodeStickies.length > 0 ? `
+              <div class="absolute -bottom-6 left-0 right-0 flex items-center justify-center gap-1">
+                ${nodeStickies.map(varName => `
+                  <span class="badge-pop px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-teal-400 text-slate-950 shadow border border-teal-200">
+                    🏷️ ${varName}
+                  </span>
+                `).join("")}
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }).join("");
+
+      // Render SVG Pointer Curves
+      const cardHalfW = 78;
+      svgArrowsLayer.innerHTML = step.arrows.map(arrow => {
+        const src = nodeMap[arrow.from];
+        const dst = nodeMap[arrow.to];
+        if (!src || !dst) return "";
+
+        let pathD = "";
+        let strokeColor = "#38bdf8";
+        let markerEnd = "url(#arrow-next)";
+        let extraClass = "";
+
+        if (arrow.type === "next") {
+          const x1 = src.x + cardHalfW;
+          const y1 = src.y - 16;
+          const x2 = dst.x - cardHalfW - 4;
+          const y2 = dst.y - 16;
+          pathD = `M ${x1} ${y1} L ${x2} ${y2}`;
+          strokeColor = "#38bdf8";
+          markerEnd = "url(#arrow-next)";
+        } else if (arrow.type === "prev") {
+          const x1 = src.x - cardHalfW;
+          const y1 = src.y + 16;
+          const x2 = dst.x + cardHalfW + 4;
+          const y2 = dst.y + 16;
+          pathD = `M ${x1} ${y1} L ${x2} ${y2}`;
+          strokeColor = "#818cf8";
+          markerEnd = "url(#arrow-prev)";
+        } else if (arrow.type === "bridge-next") {
+          const x1 = src.x + 25;
+          const y1 = src.y - 52;
+          const x2 = dst.x - 25;
+          const y2 = dst.y - 52;
+          const midX = (x1 + x2) / 2;
+          pathD = `M ${x1} ${y1} Q ${midX} ${y1 - 54} ${x2} ${y2 - 4}`;
+          strokeColor = "#34d399";
+          markerEnd = "url(#arrow-bridge)";
+        } else if (arrow.type === "bridge-prev") {
+          const x1 = src.x - 25;
+          const y1 = src.y + 52;
+          const x2 = dst.x + 25;
+          const y2 = dst.y + 52;
+          const midX = (x1 + x2) / 2;
+          pathD = `M ${x1} ${y1} Q ${midX} ${y1 + 88} ${x2} ${y2 + 4}`;
+          strokeColor = "#34d399";
+          markerEnd = "url(#arrow-bridge)";
+        }
+
+        if (arrow.status === "severed") {
+          extraClass = "pointer-severed";
+          markerEnd = "url(#arrow-severed)";
+        } else if (arrow.status === "bridged") {
+          extraClass = "pointer-bridged";
+        } else if (arrow.status === "breadcrumb") {
+          extraClass = "pointer-breadcrumb";
+          markerEnd = "url(#arrow-breadcrumb)";
+        }
+
+        return `
+          <path d="${pathD}"
+                fill="none"
+                stroke="${strokeColor}"
+                stroke-width="2.4"
+                marker-end="${markerEnd}"
+                class="pointer-line ${extraClass}" />
+        `;
+      }).join("");
+    }
+
+    function renderVariableInspector(step) {
+      const container = document.getElementById("state-inspector");
+      const entries = Object.entries(step.vars || {});
+      container.innerHTML = entries.map(([key, val]) => {
+        let valColor = "text-sky-300";
+        if (val.includes("None") || val.includes("ZAPPED")) valColor = "text-rose-400";
+        if (val.includes("returned") || key === "return" || key === "rest" || val.includes("🏷️")) valColor = "text-emerald-400";
+        if (key === "self" || val.includes("📌")) valColor = "text-amber-300";
+        if (key === "iter") valColor = "text-purple-300";
+        return `
+          <div class="bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+            <span class="text-slate-400 truncate">${key}</span>
+            <span class="font-semibold ${valColor} truncate">${val}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      initCodeStrip();
+      renderAll(false);
+    });
+  </script>
+</body>
+</html>
