@@ -105,6 +105,7 @@
   "course_resources": {
     "order": "work-orders/in-progress/WO-004.md",
     "lecture_entries": 35,
-    "link_verification": "Pending; screenshot transcription requires validation"
+    "link_verification": "35 public JoesTA watch pages matched to CSCS1240F26 sessions 01–35. Three provisional URLs corrected.",
+    "status": "Website integration committed; public release checks in progress."
   }
 }
