@@ -106,7 +106,7 @@
   });
   document.addEventListener("visibilitychange",() => { if (document.hidden) pause(); });
   window.addEventListener("pagehide",pause);
-  if (slug === "bubble") {
+  if (slug === "bubble" && byId("custom-form")) {
     const baseCount = lesson.scenes.length;
     byId("custom-form").addEventListener("submit", event => {
       event.preventDefault();
