@@ -8,7 +8,7 @@ filters.addEventListener("click", event => {
     button.setAttribute("aria-pressed", String(button === selected));
   }
   let count = 0;
-  for (const card of document.querySelectorAll(".card")) {
+  for (const card of document.querySelectorAll("#lessons .card")) {
     card.hidden = selected.dataset.category !== "All lessons" && selected.dataset.category !== card.dataset.group;
     if (!card.hidden) count++;
   }
