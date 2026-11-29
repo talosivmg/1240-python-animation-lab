@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Autonomous Website Development — authorized, awaiting developer start",
+  "phase": "Website development in progress",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -26,13 +26,13 @@
     "autonomous_development_authorized": true
   },
   "work_orders": {
-    "pending": 1,
-    "in_progress": 0,
+    "pending": 0,
+    "in_progress": 1,
     "completed": 2,
     "blocked": 0,
     "cancelled": 0
   },
-  "next_approval": "WO-002 already owner-authorized, awaiting developer start; no intermediate or separate deployment approval required within mission",
+  "next_approval": null,
   "deployment": "Not initiated",
   "usage": "Foundation benchmark recorded privately by owner; account figures not published",
   "blockers": [],
@@ -60,7 +60,7 @@
     "verified": true
   },
   "autonomous_mission": {
-    "order": "work-orders/WO-002.md",
+    "order": "work-orders/in-progress/WO-002.md",
     "execution_authorized": true,
     "public_github_pages_authorized": true,
     "intermediate_approvals_required": false
