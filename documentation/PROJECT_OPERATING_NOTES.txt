@@ -1,4 +1,4 @@
-Planning chat: Planning 02 — Website Design & Requirements (successor to Plan Python Animation Website / Planning 01; initialization pending). Requirements, decisions, approved work orders.
+Planning chat: Planning 02 — Website Design & Requirements (successor to Plan Python Animation Website / Planning 01; initialized). Requirements, decisions, approved work orders.
 Developer chat: Python Animation Developer 02 — Local (replacement local Astra Work conversation) — execute explicitly authorized orders.
 Dashboard chat: Python Animation Lab Project Dashboard — read-only status.
 Mode 1: Git Administration (minimal retrieval).
@@ -7,3 +7,5 @@ Mode 3: Technical Evaluation (authorized analysis only).
 Mode 4: Project Monitoring (read-only).
 Only this repository is authorized. No unrelated scanning. No automatic next order. GitHub permissions are not execution authorization. Keep secrets, private notes and account usage figures outside public GitHub.
 Conversation transitions: follow documentation/CONTEXT_MANAGEMENT.md and project-management/PLANNING_HANDOFF.md. Configure correct local working folder before opening local Work chats. Synchronize safely: git fetch/status for inspection, git pull --ff-only for approved updates; stop on divergence or conflict.
+
+Owner-approved hybrid Git protocol (2026-11-28): retain standard planning/dashboard chats, local GPT Work developer and GitHub connector for authorized remote updates. Owner performs standard local staging, commit, push and synchronization using prepared commands/messages. Managed local Work .git is read-only; no temporary index or permission workaround. Synchronize before local edits and after remote updates; stop on conflicts or divergence. Before the separate comprehensive study-guide website, test Codex local Git capabilities in a controlled environment before deciding migration.

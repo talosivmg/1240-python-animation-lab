@@ -4,3 +4,6 @@ Approved administrative structure, status and initial verification order establi
 
 ## 2026-11-28 — Foundation acceptance and planning transition
 WO-000 completed; three-chat communication accepted; context management policy and planning handoff established. Operational lessons retained. Website design and requirements phase is next, pending successor initialization and owner direction.
+
+## 2026-11-28 — Animation intake and hybrid Git protocol
+Planning 02 initialized. Six HTML animations, two JPGs and one PDF added under animations/ in commit 9b61988bd147c196451281e9c62afa009c6d6070. Developer reported matching local originals and preliminary publication screening; planning verified the nine added paths. Local Work .git write restrictions prevented standard staging; developer used a temporary index and remote connector before stop instruction arrived. Owner backed up originals, staged and compared against origin/main, and confirmed synchronization. Owner approved retaining the current pilot architecture and discontinuing temporary-index workarounds. WO-001 prepared for explicit approval; no technical evaluation or development performed by planning.
