@@ -34,7 +34,7 @@
     s.values.forEach((value,i) => {
       const active = s.active.includes(i);
       const box = el("div", undefined, (slug === "bubble" ? "bar" : "node") + (active ? " active" : ""));
-      if (slug === "bubble") box.style.height = (35 + 112 * value / Math.max(...s.values,1)) + "px";
+      if (slug === "bubble") box.style.height = (35 + 112 * value / Math.max(...scene.steps[0].values,1)) + "px";
       box.append(el("strong",String(value)), el("small",slug === "bubble" ? "[" + i + "]" : (active ? "active" : "")));
       if (slug === "bubble" && active) box.append(el("small","active"));
       if (i > 0 && s.edges) {
@@ -106,5 +106,31 @@
   });
   document.addEventListener("visibilitychange",() => { if (document.hidden) pause(); });
   window.addEventListener("pagehide",pause);
+  if (slug === "bubble") {
+    const baseCount = lesson.scenes.length;
+    byId("custom-form").addEventListener("submit", event => {
+      event.preventDefault();
+      const input = byId("custom-values");
+      const parts = input.value.split(",").map(part => part.trim());
+      const numbers = parts.map(Number);
+      const valid = numbers.length >= 2 && numbers.length <= 8 && parts.every((part, i) =>
+        /^(?:\d{1,3}(?:\.\d{1,2})?|\.\d{1,2})$/.test(part) && Number.isFinite(numbers[i]) && numbers[i] >= 0 && numbers[i] <= 100
+      );
+      const message = byId("custom-message");
+      if (!valid) {
+        input.setAttribute("aria-invalid","true");
+        message.textContent = "Use 2–8 comma-separated numbers between 0 and 100, with up to two decimal places. Example: 7, 3, 5, 2.";
+        return;
+      }
+      input.removeAttribute("aria-invalid");
+      const scenario = globalThis.makeBubbleScene("Your values",numbers);
+      lesson.scenes[baseCount] = scenario;
+      const menu = byId("scenario");
+      if (menu.options.length === baseCount) menu.add(new Option(scenario.title,String(baseCount)));
+      menu.value = String(baseCount);
+      choose();
+      message.textContent = "Trace ready for [" + numbers.join(", ") + "].";
+    });
+  }
   choose(); byId("player").hidden = false;
 })();

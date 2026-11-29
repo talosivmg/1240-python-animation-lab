@@ -40,9 +40,12 @@
       }
     }
     const out = "[" + values.join(", ") + "]";
+    const answer = swaps % 3;
+    const options = [String(swaps + 1), String(swaps + 2)];
+    options.splice(answer, 0, String(swaps));
     snapshot(5, "All passes are complete. Read the list in ascending order.", [], 1, 0, out);
     return { title, code, steps, question: "How many swaps did this input require?",
-      options: [String(swaps), String(swaps + 1), String(swaps + 2)], answer: 0,
+      options, answer,
       why: "The condition was true " + swaps + " time" + (swaps === 1 ? "" : "s") + " across " + comparisons + " comparisons. Equal neighbors stay in order." };
   }
   const lessons = {};
@@ -245,4 +248,5 @@
     for (const step of scene.steps) step.edges = connectedEdges(step.values.length);
   }
   globalThis.LAB_LESSONS = lessons;
+  globalThis.makeBubbleScene = bubbleScene;
 })();
