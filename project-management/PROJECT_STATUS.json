@@ -2,7 +2,7 @@
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
   "as_of": "2026-11-28",
-  "phase": "Public full-animation workspace live — WO-003 complete",
+  "phase": "Public pilot live — course credits and lecture library update authorized",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -32,13 +32,13 @@
     "embedded_workspace_published": true
   },
   "work_orders": {
-    "pending": 0,
+    "pending": 1,
     "in_progress": 0,
     "completed": 4,
     "blocked": 0,
     "cancelled": 0
   },
-  "next_approval": null,
+  "next_approval": "WO-004 owner-authorized; awaiting developer start",
   "deployment": "Live — free public GitHub Pages, main /docs",
   "usage": "Foundation benchmark recorded privately by owner; account figures not published",
   "blockers": [],
@@ -101,5 +101,10 @@
     "cross_file_steps_verified": 15,
     "standalone_links_verified": 6,
     "quick_lesson_links_verified": 6
+  },
+  "course_resources": {
+    "order": "work-orders/WO-004.md",
+    "lecture_entries": 35,
+    "link_verification": "Pending; screenshot transcription requires validation"
   }
 }
