@@ -1,3 +1,5 @@
+CURRENT STATE: CLOSED — 2026-11-30. No active development or automatic work orders. Reopen only by explicit owner direction; use project-management/PLANNING_HANDOFF.md. Historical operating instructions below remain context, not execution authority.
+
 Planning chat: Planning 02 — Website Design & Requirements (successor to Plan Python Animation Website / Planning 01; initialized). Requirements, decisions, approved work orders.
 Developer chat: Python Animation Developer 02 — Local (replacement local Astra Work conversation) — execute explicitly authorized orders.
 Dashboard chat: Python Animation Lab Project Dashboard — read-only status.

@@ -1,8 +1,8 @@
 {
   "project": "Python Animation Lab",
   "repository": "talosivmg/1240-python-animation-lab",
-  "as_of": "2026-11-28",
-  "phase": "WO-004 completed — course credits and lecture library live",
+  "as_of": "2026-11-30",
+  "phase": "Closed — pilot complete; public website remains live",
   "milestones": {
     "repository_created": true,
     "github_access_verified": true,
@@ -30,7 +30,8 @@
     "wo002_release_checkpoint_verified": true,
     "embedded_workspace_authorized": true,
     "embedded_workspace_published": true,
-    "course_credits_and_lecture_library_published": true
+    "course_credits_and_lecture_library_published": true,
+    "pilot_closed": true
   },
   "work_orders": {
     "pending": 0,
@@ -39,7 +40,7 @@
     "blocked": 0,
     "cancelled": 0
   },
-  "next_approval": null,
+  "next_approval": "None. Explicit owner authorization required to reopen or issue further work.",
   "deployment": "Live — free public GitHub Pages, main /docs",
   "usage": "Foundation benchmark recorded privately by owner; account figures not published",
   "blockers": [],
@@ -122,5 +123,17 @@
       13,
       14
     ]
+  },
+  "lifecycle": {
+    "state": "closed",
+    "closed_on": "2026-11-30",
+    "reopen_handoff": "project-management/PLANNING_HANDOFF.md",
+    "website_retained": true
+  },
+  "comparison": {
+    "repository": "talosivmg/1240-python-animation-codex",
+    "url": "https://talosivmg.github.io/1240-python-animation-codex/",
+    "release": "53d38e1a20b41d17a3436dad41bc638fc9989e9b",
+    "status": "Independent comparison completed; no changes authorized by this closeout"
   }
 }

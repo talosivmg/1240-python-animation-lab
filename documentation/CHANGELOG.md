@@ -23,3 +23,6 @@ Released [the animation workspace](https://talosivmg.github.io/1240-python-anima
 ## 2026-11-28 — Course credits and lecture video library
 
 Published the approved course acknowledgment and AI-generated content notice on the homepage and About page. Added a chronological index of 35 public instructor recordings and navigation from the study resources. Verified all destinations, corrected three provisional links, tested the deployed desktop and mobile layouts, and exercised the existing workspace and quick lessons. [WO-004 release checks](../work-orders/completed/WO-004.md).
+
+## 2026-11-30 — Pilot closeout
+2026-11-30: Owner requested closure of the completed animation pilot, retaining both live websites, recovery history and reopening capability through a successor planning chat. No further work is authorized. The independent Codex comparison demonstrated local Git and autonomous deployment in its tested environment; prefer evaluating Codex Local for the separate study-guide project. Keep account usage private. All five work orders complete; latest pilot website release e7fe64d and independent comparison release 53d38e1. Updated status and standalone reopening handoff. No site or comparison repository changes.

@@ -14,3 +14,5 @@
 2026-11-28: WO-003 makes the embedded full HTML experiences the primary learning route. Isolate original styling and scripts inside the iframe; provide standalone access. Keep existing quick lessons and their URLs. Change only publication-sensitive names and two illustrations in the tactical copies, retaining instructional tables, rendering and synthesized audio.
 
 2026-11-28: Owner authorized visible homepage course credits for Corning Community College, CSCS1240 — Structure and Object Oriented Problem Solving, instructor Joe Oppenheim; explicit AI-generated/error disclaimer and a dedicated chronological lecture video library before Discord sharing. Preserve existing site and verify supplied screenshot links; no Discord posting authorized.
+
+2026-11-30: Owner requested closure of the completed animation pilot, retaining both live websites, recovery history and reopening capability through a successor planning chat. No further work is authorized. The independent Codex comparison demonstrated local Git and autonomous deployment in its tested environment; prefer evaluating Codex Local for the separate study-guide project. Keep account usage private.
